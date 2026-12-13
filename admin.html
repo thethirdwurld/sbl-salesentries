@@ -36,7 +36,7 @@ th{color:var(--muted);font-weight:500}
 <body>
 <main>
 <section id="loginView" class="card" style="max-width:380px;margin:40px auto" hidden>
-  <h1>Admin login</h1>
+  <h1>Admin</h1>
   <label for="em">Email</label><input id="em" type="email" autocomplete="username">
   <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
   <button class="primary" id="loginBtn">Login</button>
@@ -49,16 +49,16 @@ th{color:var(--muted);font-weight:500}
     <div class="tabs">
       <button data-st="pending" class="on">Pending <span id="cnt"></span></button>
       <button data-st="done">Done</button>
-      <button data-st="all">Lahat</button>
-      <select id="filter" aria-label="Filter branch"></select>
+      <button data-st="all">All</button>
+      <select id="filter" aria-label="Filter Branch"></select>
       <button id="refresh" title="Refresh">↻</button>
-      <button id="export">Export CSV</button>
+      <button id="export">CSV</button>
     </div>
     <div class="tw"><table>
-      <thead><tr><th>Petsa</th><th>Branch</th><th>Clerk</th><th>Unit</th><th>Specs</th><th>IMEI</th><th>Customer</th><th class="n">Capital</th><th class="n">Presyo</th><th>Kasama</th><th class="n">Total</th><th>Bayad</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Date</th><th>Branch</th><th>Clerk</th><th>Unit</th><th>Specifications</th><th>IMEI</th><th>Customer</th><th class="n">Capital</th><th class="n">Price</th><th>Inclusions</th><th class="n">Total</th><th>Mode of Payment</th><th>Status</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
-    <div class="empty" id="empty" hidden>Walang entries.</div>
+    <div class="empty" id="empty" hidden>No entries.</div>
   </div>
 </section>
 </main>
@@ -67,7 +67,7 @@ th{color:var(--muted);font-weight:500}
 <script>
 var SUPABASE_URL = "https://qwklptdikdvlnrdkccad.supabase.co";
 var SUPABASE_ANON_KEY = "sb_publishable_IkdHjG4Ktopw3d1CD7G8IA_5oCLeEpy"; 
-var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;   // palitan ng totoong pangalan
+var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;
 
 var $=function(id){return document.getElementById(id)};
 var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
@@ -75,12 +75,12 @@ var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 var me=null,rows=[],tab="pending",poll=null;
 var FREE=[["has_case","Case"],["has_tempered","Tempered"],["has_box","Box"],["has_gift_box","Gift box"]];
 
-var f=$("filter");[["","Lahat ng branch"]].concat(BRANCHES.map(function(b){return[b,b]})).forEach(function(x){var o=document.createElement("option");o.value=x[0];o.textContent=x[1];f.appendChild(o)});
+var f=$("filter");[["","All branches."]].concat(BRANCHES.map(function(b){return[b,b]})).forEach(function(x){var o=document.createElement("option");o.value=x[0];o.textContent=x[1];f.appendChild(o)});
 
 $("loginBtn").addEventListener("click",async function(){
   $("loginMsg").textContent="";
   var r=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
-  if(r.error){$("loginMsg").textContent="Mali ang email o password.";return}
+  if(r.error){$("loginMsg").textContent="Wrong email or password.";return}
   start();
 });
 $("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("loginBtn").click()});

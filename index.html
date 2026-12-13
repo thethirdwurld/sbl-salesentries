@@ -102,7 +102,7 @@ function banner(t,c){var b=$("banner");b.textContent=t;b.className="banner "+c;b
 
 function fill(sel,list,ph){if(ph){var o=document.createElement("option");o.value="";o.textContent=ph;sel.appendChild(o)}
   list.forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o)})}
-fill($("branch"),BRANCHES,"— Piliin ang branch —");fill($("pay"),PAYS);
+fill($("branch"),BRANCHES,"Select Branch");fill($("pay"),PAYS);
 if(BRANCHES.indexOf(ls("branch"))>-1)$("branch").value=ls("branch");
 if(ls("clerk"))$("clerk").value=ls("clerk");
 $("date").value=today();
@@ -141,7 +141,7 @@ drawHist();
 var busy=false;
 $("save").addEventListener("click",async function(){
   if(busy)return;
-  var need=[["branch","Please select a branch."],["clerk","Please input your name."],["unit","Please input the unit or model."],["imei","Please input the IMEI."],["price","Please input the price."],["cust","Ilagay ang pangalan ng customer"],["date","Ilagay ang petsa"]];
+  var need=[["branch","Please select a branch."],["clerk","Please input your name."],["unit","Please input the unit or model."],["imei","Please input the IMEI."],["price","Please input the price."],["cust","Please input the customer's name."],["date","Please input the date."]];
   for(var i=0;i<need.length;i++){var e=$(need[i][0]);if(!e.value.trim()){e.classList.add("bad");e.focus();banner(need[i][1],"err");return}}
   if(!/^\d{6,7}$/.test($("imei").value.trim())){$("imei").classList.add("bad");$("imei").focus();banner("Ang IMEI ay dapat 6 o 7 numero lang.","err");return}
   for(var j=0;j<ADDONS.length;j++){var a=ADDONS[j];if(a.c.checked&&a.p.value===""){a.p.focus();banner("Ilagay ang presyo ng "+a[1]+" (0 kung libre).","err");return}}
