@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Admin</title>
+<title>Sales Admin</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <style>
@@ -36,7 +36,7 @@ th{color:var(--muted);font-weight:500}
 <body>
 <main>
 <section id="loginView" class="card" style="max-width:380px;margin:40px auto" hidden>
-  <h1>Admin Login</h1>
+  <h1>Admin login</h1>
   <label for="em">Email</label><input id="em" type="email" autocomplete="username">
   <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
   <button class="primary" id="loginBtn">Login</button>
@@ -55,7 +55,7 @@ th{color:var(--muted);font-weight:500}
       <button id="export">Export CSV</button>
     </div>
     <div class="tw"><table>
-      <thead><tr><th>Date</th><th>Branch</th><th>Clerk</th><th>Unit</th><th>Specifications</th><th>IMEI</th><th>Customer</th><th class="n">Capital</th><th class="n">Price</th><th>Inclusions</th><th class="n">Total</th><th>Mode of Payment</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Petsa</th><th>Branch</th><th>Clerk</th><th>Unit</th><th>Specs</th><th>IMEI</th><th>Customer</th><th class="n">Capital</th><th class="n">Presyo</th><th>Kasama</th><th class="n">Total</th><th>Bayad</th><th>Status</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
     <div class="empty" id="empty" hidden>Walang entries.</div>
@@ -65,17 +65,17 @@ th{color:var(--muted);font-weight:500}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-var SUPABASE_URL = "https://qwklptdikdvlnrdkccad.supabase.co";
-var SUPABASE_ANON_KEY = "sb_publishable_IkdHjG4Ktopw3d1CD7G8IA_5oCLeEpy";
-var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;
+var SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+var SUPABASE_ANON_KEY = "YOUR-ANON-PUBLIC-KEY";
+var BRANCHES=[];for(var i=1;i<=8;i++)BRANCHES.push("Branch "+i);   // dapat kapareho ng index.html
 
 var $=function(id){return document.getElementById(id)};
 var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
 var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 var me=null,rows=[],tab="pending",poll=null;
-var FREE=[["has_case","Silicone Case"],["has_tempered","Tempered Glass"],["has_box","Box"],["has_gift_box","Gift Box"]];
+var FREE=[["has_case","Case"],["has_tempered","Tempered"],["has_box","Box"],["has_gift_box","Gift box"]];
 
-var f=$("filter");[["","All Branches"]].concat(BRANCHES.map(function(b){return[b,b]})).forEach(function(x){var o=document.createElement("option");o.value=x[0];o.textContent=x[1];f.appendChild(o)});
+var f=$("filter");[["","Lahat ng branch"]].concat(BRANCHES.map(function(b){return[b,b]})).forEach(function(x){var o=document.createElement("option");o.value=x[0];o.textContent=x[1];f.appendChild(o)});
 
 $("loginBtn").addEventListener("click",async function(){
   $("loginMsg").textContent="";
@@ -108,7 +108,7 @@ function render(){
     var tr=document.createElement("tr");
     function td(v,c){var t=document.createElement("td");if(c)t.className=c;t.textContent=v==null?"":v;tr.appendChild(t);return t}
     td(r.sold_on);td(r.branch);td(r.clerk);td(r.unit);td(r.specs);td(r.imei_last);td(r.customer);
-    td(peso(r.capital),"n");td(peso(r.price),"n");
+    td(r.capital==null?"—":peso(r.capital),"n");td(peso(r.price),"n");
     td(FREE.filter(function(x){return r[x[0]]}).map(function(x){return x[1]+" "+peso(r[x[0].replace("has_","")+"_price"])}).join(", "));
     td(peso(r.total),"n");td(r.payment);
     var ts=td("");var tag=document.createElement("span");tag.className="tag "+r.status;tag.textContent=r.status==="done"?"Done":"Pending";ts.appendChild(tag);

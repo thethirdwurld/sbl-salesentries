@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Sales Entries</title>
+<title>Sales Entry</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--text:#1a1d21;--muted:#667085;--line:#d5dae1;--accent:#0f766e;--accent-t:#fff;--bad:#b42318;--good:#067647;color-scheme:light}
@@ -40,44 +40,41 @@ button.go:disabled{opacity:.6}
 </head>
 <body>
 <main>
-  <h1>SBL Sales</h1>
+  <h1>📱 Sales Entry</h1>
   <div id="banner" class="banner" role="status" hidden></div>
 
   <div class="card">
-    <p class="sec">Store Clerk</p>
+    <p class="sec">Ikaw</p>
     <div class="two">
       <div class="f"><label for="branch">Branch</label><select id="branch"></select></div>
-      <div class="f"><label for="clerk">Clerk Name</label><input id="clerk" autocomplete="off"></div>
+      <div class="f"><label for="clerk">Pangalan mo</label><input id="clerk" autocomplete="off"></div>
     </div>
   </div>
 
   <div class="card">
-    <p class="sec">SOLD</p>
-    <div class="f"><label for="unit">Unit / Model </label><input id="unit" list="units" autocomplete="off" placeholder="e.g. iPhone 11 Pro"><datalist id="units"></datalist></div>
-    <div class="f"><label for="specs">Specifications <span class="hint">(GB, Color)</span></label><input id="specs" autocomplete="off" placeholder="e.g. 256GB, Black"></div>
-    <div class="f"><label for="imei">IMEI <span class="hint">(6-7 Digits Only)</span></label><input id="imei" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="123456"></div>
-    <div class="two">
-      <div class="f"><label for="cap">(₱) Capital</label><input id="cap" type="number" inputmode="decimal" min="0" step="any"></div>
-      <div class="f"><label for="price">(₱) Sold Price</label><input id="price" type="number" inputmode="decimal" min="0" step="any"></div>
-    </div>
+    <p class="sec">Ang nabenta</p>
+    <div class="f"><label for="unit">Unit / model</label><input id="unit" list="units" autocomplete="off" placeholder="e.g. Samsung A15"><datalist id="units"></datalist></div>
+    <div class="f"><label for="specs">Specs <span class="hint">(storage, RAM, kulay)</span></label><input id="specs" autocomplete="off" placeholder="e.g. 6/128GB, Blue"></div>
+    <div class="f"><label for="imei">IMEI <span class="hint">(last 6 o 7 digits)</span></label><input id="imei" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="123456"></div>
+    <div class="f"><label for="price">Presyo ng unit (₱)</label><input id="price" type="number" inputmode="decimal" min="0" step="any"></div>
   </div>
 
   <div class="card">
-    <p class="sec">Inclusions <span class="hint">(Paki-pindot if meron)</span></p>
+    <p class="sec">Kasama sa benta <span class="hint">(i-tick kung meron)</span></p>
     <div id="addons"></div>
-    <div class="sum"><span>Total: <b id="total">₱0</b></span><span>Tubo: <b id="profit">₱0</b></span></div>
+    <div class="sum"><span>Total na bayad: <b id="total">₱0</b></span></div>
   </div>
 
   <div class="card">
-    <p class="sec">Name of Buyer & Mode of Payment</p>
-    <div class="f"><label for="cust">Customer Name</label><input id="cust" autocomplete="off"></div>
+    <p class="sec">Sino bumili at paano nagbayad</p>
+    <div class="f"><label for="cust">Pangalan ng customer</label><input id="cust" autocomplete="off"></div>
     <div class="two">
-      <div class="f"><label for="date">Date</label><input id="date" type="date"></div>
-      <div class="f"><label for="pay">Mode of Payment</label><select id="pay"></select></div>
+      <div class="f"><label for="date">Petsa</label><input id="date" type="date"></div>
+      <div class="f"><label for="pay">Bayad</label><select id="pay"></select></div>
     </div>
   </div>
 
-  <button class="go" id="save">Record Sale</button>
+  <button class="go" id="save">I-SAVE ANG BENTA</button>
 
   <div class="card" id="mineCard" style="margin-top:18px" hidden>
     <p class="sec">Naipasok ko na (sa device na ito)</p>
@@ -87,13 +84,13 @@ button.go:disabled{opacity:.6}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-// Supabase ======
-var SUPABASE_URL = "https://qwklptdikdvlnrdkccad.supabase.co";
-var SUPABASE_ANON_KEY = "sb_publishable_IkdHjG4Ktopw3d1CD7G8IA_5oCLeEpy";   
+// ====== PUNAN ITO (Supabase > Project Settings > API) ======
+var SUPABASE_URL = "https://YOUR-PROJECT.supabase.co";
+var SUPABASE_ANON_KEY = "YOUR-ANON-PUBLIC-KEY";   // anon key lang, HUWAG ang service_role
 // ===========================================================
-var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;
-var PAYS=["Bank Transfer", "BillEase", "Cash","Credit Card", "GCash", "GGives", "Skyro"];
-var ADDONS=[["case","Silicone Case","has_case","case_price"],["temp","Tempered Glass","has_tempered","tempered_price"],["box","Box","has_box","box_price"],["gift","Gift Box","has_gift_box","gift_box_price"]];
+var BRANCHES=[];for(var i=1;i<=8;i++)BRANCHES.push("Branch "+i);   // palitan ng totoong pangalan
+var PAYS=["Cash","GCash","Maya","Bank transfer","Credit card","Home Credit / installment","Other"];
+var ADDONS=[["case","Silicone case","has_case","case_price"],["temp","Tempered glass","has_tempered","tempered_price"],["box","Box","has_box","box_price"],["gift","Gift box","has_gift_box","gift_box_price"]];
 var $=function(id){return document.getElementById(id)};
 var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
 var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
@@ -105,7 +102,7 @@ function banner(t,c){var b=$("banner");b.textContent=t;b.className="banner "+c;b
 
 function fill(sel,list,ph){if(ph){var o=document.createElement("option");o.value="";o.textContent=ph;sel.appendChild(o)}
   list.forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o)})}
-fill($("branch"),BRANCHES,"Select Branch");fill($("pay"),PAYS);
+fill($("branch"),BRANCHES,"— Piliin ang branch —");fill($("pay"),PAYS);
 if(BRANCHES.indexOf(ls("branch"))>-1)$("branch").value=ls("branch");
 if(ls("clerk"))$("clerk").value=ls("clerk");
 $("date").value=today();
@@ -114,7 +111,7 @@ ADDONS.forEach(function(a){
   var row=document.createElement("div");row.className="add";
   var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
   l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
-  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder="Price";p.setAttribute("aria-label",a[1]+" presyo");
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder="₱ presyo";p.setAttribute("aria-label",a[1]+" presyo");
   row.appendChild(l);row.appendChild(p);$("addons").appendChild(row);
   a.c=c;a.p=p;
   c.addEventListener("change",function(){row.classList.toggle("on",c.checked);if(c.checked)p.focus();calc()});
@@ -123,12 +120,12 @@ ADDONS.forEach(function(a){
 function calc(){
   var t=num("price");ADDONS.forEach(function(a){if(a.c.checked)t+=parseFloat(a.p.value)||0});
   $("total").textContent=peso(t);
-  var pf=num("price")-num("cap"),el=$("profit");el.textContent=peso(pf);el.style.color=pf<0?"var(--bad)":"";
   return t;
 }
-["price","cap"].forEach(function(id){$(id).addEventListener("input",calc)});
+["price"].forEach(function(id){$(id).addEventListener("input",calc)});
 document.querySelectorAll("input,select").forEach(function(e){e.addEventListener("input",function(){e.classList.remove("bad")})});
 
+// history sa device na ito (para sa "Naipasok ko na" at suggestions ng unit)
 function hist(){try{return JSON.parse(ls("hist")||"[]")}catch(e){return[]}}
 function drawHist(){
   var h=hist(),t=today(),mine=h.filter(function(x){return x.d===t});
@@ -144,22 +141,22 @@ drawHist();
 var busy=false;
 $("save").addEventListener("click",async function(){
   if(busy)return;
-  var need=[["branch","Please select a branch."],["clerk","Please input your name."],["unit","Please input the unit/model."],["imei","Please input the IMEI."],["cap","Please input the capital."],["price","Please input the price."],["cust","Please input the name of customer."],["date","Please input the date."]];
+  var need=[["branch","Piliin ang branch"],["clerk","Ilagay ang pangalan mo"],["unit","Ilagay ang unit/model"],["imei","Ilagay ang IMEI"],["price","Ilagay ang presyo"],["cust","Ilagay ang pangalan ng customer"],["date","Ilagay ang petsa"]];
   for(var i=0;i<need.length;i++){var e=$(need[i][0]);if(!e.value.trim()){e.classList.add("bad");e.focus();banner(need[i][1],"err");return}}
   if(!/^\d{6,7}$/.test($("imei").value.trim())){$("imei").classList.add("bad");$("imei").focus();banner("Ang IMEI ay dapat 6 o 7 numero lang.","err");return}
   for(var j=0;j<ADDONS.length;j++){var a=ADDONS[j];if(a.c.checked&&a.p.value===""){a.p.focus();banner("Ilagay ang presyo ng "+a[1]+" (0 kung libre).","err");return}}
-  var rec={branch:$("branch").value,clerk:$("clerk").value.trim(),sold_on:$("date").value,customer:$("cust").value.trim(),unit:$("unit").value.trim(),specs:$("specs").value.trim()||null,imei_last:$("imei").value.trim(),capital:num("cap"),price:num("price"),payment:$("pay").value,total:calc()};
+  var rec={branch:$("branch").value,clerk:$("clerk").value.trim(),sold_on:$("date").value,customer:$("cust").value.trim(),unit:$("unit").value.trim(),specs:$("specs").value.trim()||null,imei_last:$("imei").value.trim(),price:num("price"),payment:$("pay").value,total:calc()};
   ADDONS.forEach(function(a){rec[a[2]]=a.c.checked;rec[a[3]]=a.c.checked?(parseFloat(a.p.value)||0):0});
   busy=true;var b=$("save");b.disabled=true;b.textContent="Sine-save…";
   var r;try{r=await sb.from("sales").insert(rec)}catch(e){r={error:{message:"offline"}}}
-  busy=false;b.disabled=false;b.textContent="Save";
-  if(r.error){banner("Hindi na-save. Paki-check ang internet at ulitin. The inputs are saved.","err");return}
+  busy=false;b.disabled=false;b.textContent="I-SAVE ANG BENTA";
+  if(r.error){banner("HINDI NA-SAVE. Check ang internet at subukan ulit. Nandito pa ang mga inilagay mo.","err");return}
   ls("branch",rec.branch);ls("clerk",rec.clerk);
   var h=hist();h.push({d:today(),u:rec.unit,c:rec.customer,t:rec.total});ls("hist",JSON.stringify(h.slice(-200)));
-  ["unit","specs","imei","cap","price","cust"].forEach(function(id){$(id).value=""});
+  ["unit","specs","imei","price","cust"].forEach(function(id){$(id).value=""});
   $("date").value=today();$("pay").selectedIndex=0;
   ADDONS.forEach(function(a){a.c.checked=false;a.p.value="";a.c.closest(".add").classList.remove("on")});
-  calc();drawHist();banner("Sales is saved!","ok");
+  calc();drawHist();banner("✓ Na-save na ang benta!","ok");
 });
 calc();
 </script>
