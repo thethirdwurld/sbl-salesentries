@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#1a1d21;--muted:#667085;--line:#d5dae1;--accent:#0f766e;--accent-t:#fff;--bad:#b42318;--good:#067647;--warn:#b54708;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1b2026;--text:#eceff3;--muted:#98a2b3;--line:#2e3640;--accent:#2dd4bf;--accent-t:#04201d;--bad:#f97066;--good:#47cd89;--warn:#fdb022;color-scheme:dark}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:4px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:.82rem;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px}
+button.primary{background:var(--accent);color:var(--accent-t);border-color:var(--accent);font-weight:600;width:100%;margin-top:14px;padding:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.tabs button.on{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+.tabs select{width:auto}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:900px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+th{color:var(--muted);font-weight:500}
+.n{text-align:right}
+.tag{padding:2px 8px;border-radius:99px;font-size:.75rem;border:1px solid var(--line)}
+.tag.pending{color:var(--warn)}.tag.done{color:var(--good)}
+.msg{margin-top:10px;font-size:.9rem}.err{color:var(--bad)}
+.empty{color:var(--muted);padding:10px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="loginView" class="card" style="max-width:380px;margin:40px auto" hidden>
+  <h1>Admin Login</h1>
+  <label for="em">Email</label><input id="em" type="email" autocomplete="username">
+  <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+  <button class="primary" id="loginBtn">Login</button>
+  <div class="msg err" id="loginMsg"></div>
+</section>
+
+<section id="appView" hidden>
+  <div class="top"><h1>Sales tickets</h1><button id="logout">Logout</button></div>
+  <div class="card">
+    <div class="tabs">
+      <button data-st="pending" class="on">Pending <span id="cnt"></span></button>
+      <button data-st="done">Done</button>
+      <button data-st="all">Lahat</button>
+      <select id="filter" aria-label="Filter branch"></select>
+      <button id="refresh" title="Refresh">↻</button>
+      <button id="export">Export CSV</button>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>Date</th><th>Branch</th><th>Clerk</th><th>Unit</th><th>Specifications</th><th>IMEI</th><th>Customer</th><th class="n">Capital</th><th class="n">Price</th><th>Inclusions</th><th class="n">Total</th><th>Mode of Payment</th><th>Status</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <div class="empty" id="empty" hidden>Walang entries.</div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+var SUPABASE_URL = "https://qwklptdikdvlnrdkccad.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_IkdHjG4Ktopw3d1CD7G8IA_5oCLeEpy";
+var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;
+
+var $=function(id){return document.getElementById(id)};
+var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
+var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+var me=null,rows=[],tab="pending",poll=null;
+var FREE=[["has_case","Silicone Case"],["has_tempered","Tempered Glass"],["has_box","Box"],["has_gift_box","Gift Box"]];
+
+var f=$("filter");[["","All Branches"]].concat(BRANCHES.map(function(b){return[b,b]})).forEach(function(x){var o=document.createElement("option");o.value=x[0];o.textContent=x[1];f.appendChild(o)});
+
+$("loginBtn").addEventListener("click",async function(){
+  $("loginMsg").textContent="";
+  var r=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
+  if(r.error){$("loginMsg").textContent="Mali ang email o password.";return}
+  start();
+});
+$("pw").addEventListener("keydown",function(e){if(e.key==="Enter")$("loginBtn").click()});
+$("logout").addEventListener("click",async function(){await sb.auth.signOut();clearInterval(poll);$("appView").hidden=true;$("loginView").hidden=false;$("pw").value=""});
+
+async function start(){
+  var s=await sb.auth.getSession();
+  if(!s.data.session){$("loginView").hidden=false;$("appView").hidden=true;return}
+  me=s.data.session.user;
+  var p=await sb.from("profiles").select("role").eq("id",me.id).maybeSingle();
+  if(!p.data){await sb.auth.signOut();$("loginView").hidden=false;$("loginMsg").textContent="Hindi admin ang account na ito.";return}
+  $("loginView").hidden=true;$("appView").hidden=false;
+  load();clearInterval(poll);poll=setInterval(load,30000);
+}
+async function load(){
+  var r=await sb.from("sales").select("*").order("created_at",{ascending:false}).limit(500);
+  if(r.error)return;rows=r.data;render();
+}
+function vis(){var b=f.value;return rows.filter(function(r){return (tab==="all"||r.status===tab)&&(!b||r.branch===b)})}
+function render(){
+  var tb=$("rows");tb.textContent="";var list=vis();
+  var pc=rows.filter(function(r){return r.status==="pending"}).length;$("cnt").textContent=pc?"("+pc+")":"";
+  $("empty").hidden=list.length>0;
+  list.forEach(function(r){
+    var tr=document.createElement("tr");
+    function td(v,c){var t=document.createElement("td");if(c)t.className=c;t.textContent=v==null?"":v;tr.appendChild(t);return t}
+    td(r.sold_on);td(r.branch);td(r.clerk);td(r.unit);td(r.specs);td(r.imei_last);td(r.customer);
+    td(peso(r.capital),"n");td(peso(r.price),"n");
+    td(FREE.filter(function(x){return r[x[0]]}).map(function(x){return x[1]+" "+peso(r[x[0].replace("has_","")+"_price"])}).join(", "));
+    td(peso(r.total),"n");td(r.payment);
+    var ts=td("");var tag=document.createElement("span");tag.className="tag "+r.status;tag.textContent=r.status==="done"?"Done":"Pending";ts.appendChild(tag);
+    var ta=td("");
+    var tg=document.createElement("button");tg.textContent=r.status==="pending"?"Mark done":"Ibalik sa pending";
+    tg.addEventListener("click",async function(){
+      var d=r.status==="pending";
+      var u=await sb.from("sales").update({status:d?"done":"pending",done_at:d?new Date().toISOString():null,done_by:d?me.id:null}).eq("id",r.id);
+      if(u.error)alert(u.error.message);load();
+    });
+    var dl=document.createElement("button");dl.textContent="✕";dl.style.marginLeft="6px";dl.title="Burahin";
+    dl.addEventListener("click",async function(){
+      if(dl.dataset.s!=="1"){dl.dataset.s="1";dl.textContent="Sigurado?";setTimeout(function(){dl.dataset.s="";dl.textContent="✕"},3000);return}
+      var d=await sb.from("sales").delete().eq("id",r.id);if(d.error)alert(d.error.message);load();
+    });
+    ta.appendChild(tg);ta.appendChild(dl);tb.appendChild(tr);
+  });
+}
+document.querySelectorAll(".tabs button[data-st]").forEach(function(b){
+  b.addEventListener("click",function(){tab=b.dataset.st;document.querySelectorAll(".tabs button[data-st]").forEach(function(x){x.classList.toggle("on",x===b)});render()});
+});
+f.addEventListener("change",render);$("refresh").addEventListener("click",load);
+
+function cc(v){v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+$("export").addEventListener("click",function(){
+  var H=["date","branch","clerk","customer","unit","specs","imei_last","capital","price","silicone_case","case_price","tempered","tempered_price","box","box_price","gift_box","gift_box_price","total","payment","status"];
+  var L=[H.join(",")];
+  vis().forEach(function(r){L.push([r.sold_on,r.branch,r.clerk,r.customer,r.unit,r.specs,r.imei_last,r.capital,r.price,r.has_case,r.case_price,r.has_tempered,r.tempered_price,r.has_box,r.box_price,r.has_gift_box,r.gift_box_price,r.total,r.payment,r.status].map(cc).join(","))});
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L.join("\n")],{type:"text/csv"}));a.download="sales.csv";a.click();
+});
+start();
+</script>
+</body>
+</html>

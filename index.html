@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sales Entries</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#1a1d21;--muted:#667085;--line:#d5dae1;--accent:#0f766e;--accent-t:#fff;--bad:#b42318;--good:#067647;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1b2026;--text:#eceff3;--muted:#98a2b3;--line:#2e3640;--accent:#2dd4bf;--accent-t:#04201d;--bad:#f97066;--good:#47cd89;color-scheme:dark}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+h1{font-size:1.4rem;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.sec{font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.f{margin-bottom:12px}
+label{display:block;font-size:.95rem;margin-bottom:5px}
+.hint{color:var(--muted);font-size:.8rem}
+input,select{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:13px}
+input:focus,select:focus{outline:3px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.bad{border-color:var(--bad)!important}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.add{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.add.on{border-color:var(--accent)}
+.add label{flex:1;display:flex;align-items:center;gap:10px;margin:0}
+.add input[type=checkbox]{width:24px;height:24px;flex:none}
+.add input[type=number]{width:120px;padding:10px;display:none}
+.add.on input[type=number]{display:block}
+.sum{display:flex;justify-content:space-between;gap:8px;padding:12px;background:var(--bg);border-radius:10px;margin:6px 0 12px;font-size:.95rem}
+button.go{width:100%;font:inherit;font-weight:700;font-size:1.1rem;padding:16px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-t);cursor:pointer}
+button.go:disabled{opacity:.6}
+.banner{padding:14px;border-radius:12px;margin-bottom:14px;font-weight:600}
+.banner.ok{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.banner.err{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.mine{font-size:.9rem;width:100%;border-collapse:collapse}
+.mine td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.mine td:last-child{text-align:right}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>SBL Sales</h1>
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <div class="card">
+    <p class="sec">Store Clerk</p>
+    <div class="two">
+      <div class="f"><label for="branch">Branch</label><select id="branch"></select></div>
+      <div class="f"><label for="clerk">Clerk Name</label><input id="clerk" autocomplete="off"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="sec">SOLD</p>
+    <div class="f"><label for="unit">Unit / Model </label><input id="unit" list="units" autocomplete="off" placeholder="e.g. iPhone 11 Pro"><datalist id="units"></datalist></div>
+    <div class="f"><label for="specs">Specifications <span class="hint">(GB, Color)</span></label><input id="specs" autocomplete="off" placeholder="e.g. 256GB, Black"></div>
+    <div class="f"><label for="imei">IMEI <span class="hint">(6-7 Digits Only)</span></label><input id="imei" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="123456"></div>
+    <div class="two">
+      <div class="f"><label for="cap">(₱) Capital</label><input id="cap" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div class="f"><label for="price">(₱) Sold Price</label><input id="price" type="number" inputmode="decimal" min="0" step="any"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="sec">Inclusions <span class="hint">(Paki-pindot if meron)</span></p>
+    <div id="addons"></div>
+    <div class="sum"><span>Total: <b id="total">₱0</b></span><span>Tubo: <b id="profit">₱0</b></span></div>
+  </div>
+
+  <div class="card">
+    <p class="sec">Name of Buyer & Mode of Payment</p>
+    <div class="f"><label for="cust">Customer Name</label><input id="cust" autocomplete="off"></div>
+    <div class="two">
+      <div class="f"><label for="date">Date</label><input id="date" type="date"></div>
+      <div class="f"><label for="pay">Mode of Payment</label><select id="pay"></select></div>
+    </div>
+  </div>
+
+  <button class="go" id="save">Record Sale</button>
+
+  <div class="card" id="mineCard" style="margin-top:18px" hidden>
+    <p class="sec">Naipasok ko na (sa device na ito)</p>
+    <table class="mine"><tbody id="mine"></tbody></table>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Supabase ======
+var SUPABASE_URL = "https://qwklptdikdvlnrdkccad.supabase.co";
+var SUPABASE_ANON_KEY = "sb_publishable_IkdHjG4Ktopw3d1CD7G8IA_5oCLeEpy";   
+// ===========================================================
+var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;
+var PAYS=["Bank Transfer", "BillEase", "Cash","Credit Card", "GCash", "GGives", "Skyro"];
+var ADDONS=[["case","Silicone Case","has_case","case_price"],["temp","Tempered Glass","has_tempered","tempered_price"],["box","Box","has_box","box_price"],["gift","Gift Box","has_gift_box","gift_box_price"]];
+var $=function(id){return document.getElementById(id)};
+var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
+var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function num(id){var v=parseFloat($(id).value);return isFinite(v)?v:0}
+function banner(t,c){var b=$("banner");b.textContent=t;b.className="banner "+c;b.hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
+
+function fill(sel,list,ph){if(ph){var o=document.createElement("option");o.value="";o.textContent=ph;sel.appendChild(o)}
+  list.forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o)})}
+fill($("branch"),BRANCHES,"Select Branch");fill($("pay"),PAYS);
+if(BRANCHES.indexOf(ls("branch"))>-1)$("branch").value=ls("branch");
+if(ls("clerk"))$("clerk").value=ls("clerk");
+$("date").value=today();
+
+ADDONS.forEach(function(a){
+  var row=document.createElement("div");row.className="add";
+  var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
+  l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder="Price";p.setAttribute("aria-label",a[1]+" presyo");
+  row.appendChild(l);row.appendChild(p);$("addons").appendChild(row);
+  a.c=c;a.p=p;
+  c.addEventListener("change",function(){row.classList.toggle("on",c.checked);if(c.checked)p.focus();calc()});
+  p.addEventListener("input",calc);
+});
+function calc(){
+  var t=num("price");ADDONS.forEach(function(a){if(a.c.checked)t+=parseFloat(a.p.value)||0});
+  $("total").textContent=peso(t);
+  var pf=num("price")-num("cap"),el=$("profit");el.textContent=peso(pf);el.style.color=pf<0?"var(--bad)":"";
+  return t;
+}
+["price","cap"].forEach(function(id){$(id).addEventListener("input",calc)});
+document.querySelectorAll("input,select").forEach(function(e){e.addEventListener("input",function(){e.classList.remove("bad")})});
+
+function hist(){try{return JSON.parse(ls("hist")||"[]")}catch(e){return[]}}
+function drawHist(){
+  var h=hist(),t=today(),mine=h.filter(function(x){return x.d===t});
+  var dl=$("units");dl.textContent="";
+  var seen={};h.forEach(function(x){if(!seen[x.u]){seen[x.u]=1;var o=document.createElement("option");o.value=x.u;dl.appendChild(o)}});
+  $("mineCard").hidden=!mine.length;
+  var tb=$("mine");tb.textContent="";
+  mine.slice().reverse().forEach(function(x){var tr=document.createElement("tr"),a=document.createElement("td"),b=document.createElement("td");
+    a.textContent=x.u+" · "+x.c;b.textContent=peso(x.t);tr.appendChild(a);tr.appendChild(b);tb.appendChild(tr)});
+}
+drawHist();
+
+var busy=false;
+$("save").addEventListener("click",async function(){
+  if(busy)return;
+  var need=[["branch","Please select a branch."],["clerk","Please input your name."],["unit","Please input the unit/model."],["imei","Please input the IMEI."],["cap","Please input the capital."],["price","Please input the price."],["cust","Please input the name of customer."],["date","Please input the date."]];
+  for(var i=0;i<need.length;i++){var e=$(need[i][0]);if(!e.value.trim()){e.classList.add("bad");e.focus();banner(need[i][1],"err");return}}
+  if(!/^\d{6,7}$/.test($("imei").value.trim())){$("imei").classList.add("bad");$("imei").focus();banner("Ang IMEI ay dapat 6 o 7 numero lang.","err");return}
+  for(var j=0;j<ADDONS.length;j++){var a=ADDONS[j];if(a.c.checked&&a.p.value===""){a.p.focus();banner("Ilagay ang presyo ng "+a[1]+" (0 kung libre).","err");return}}
+  var rec={branch:$("branch").value,clerk:$("clerk").value.trim(),sold_on:$("date").value,customer:$("cust").value.trim(),unit:$("unit").value.trim(),specs:$("specs").value.trim()||null,imei_last:$("imei").value.trim(),capital:num("cap"),price:num("price"),payment:$("pay").value,total:calc()};
+  ADDONS.forEach(function(a){rec[a[2]]=a.c.checked;rec[a[3]]=a.c.checked?(parseFloat(a.p.value)||0):0});
+  busy=true;var b=$("save");b.disabled=true;b.textContent="Sine-save…";
+  var r;try{r=await sb.from("sales").insert(rec)}catch(e){r={error:{message:"offline"}}}
+  busy=false;b.disabled=false;b.textContent="Save";
+  if(r.error){banner("Hindi na-save. Paki-check ang internet at ulitin. The inputs are saved.","err");return}
+  ls("branch",rec.branch);ls("clerk",rec.clerk);
+  var h=hist();h.push({d:today(),u:rec.unit,c:rec.customer,t:rec.total});ls("hist",JSON.stringify(h.slice(-200)));
+  ["unit","specs","imei","cap","price","cust"].forEach(function(id){$(id).value=""});
+  $("date").value=today();$("pay").selectedIndex=0;
+  ADDONS.forEach(function(a){a.c.checked=false;a.p.value="";a.c.closest(".add").classList.remove("on")});
+  calc();drawHist();banner("Sales is saved!","ok");
+});
+calc();
+</script>
+</body>
+</html>
