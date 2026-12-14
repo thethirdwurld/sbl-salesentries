@@ -17,14 +17,18 @@ h1{font-size:1.4rem;margin:6px 0 12px}
 .f{margin-bottom:12px}
 label{display:block;font-size:.95rem;margin-bottom:5px}
 .hint{color:var(--muted);font-size:.8rem}
-input,select{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:13px}
-input:focus,select:focus{outline:3px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:13px}
+textarea{resize:vertical;min-height:84px}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--accent);outline-offset:0;border-color:var(--accent)}
 .bad{border-color:var(--bad)!important}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .add{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .add.on{border-color:var(--accent)}
 .add label{flex:1;display:flex;align-items:center;gap:10px;margin:0}
 .add input[type=checkbox]{width:24px;height:24px;flex:none}
+.add{flex-wrap:wrap}
+.add input.qty{width:76px!important}
+.add .sub{flex-basis:100%;font-size:.85rem;color:var(--muted);padding-left:34px}
 .add input[type=number]{width:120px;padding:10px;display:none}
 .add.on input[type=number]{display:block}
 .sum{display:flex;justify-content:space-between;gap:8px;padding:12px;background:var(--bg);border-radius:10px;margin:6px 0 12px;font-size:.95rem}
@@ -82,6 +86,7 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
       <button type="button" class="link" id="addPay">+ Split payment (add another method)</button>
       <div class="sum" id="paySum"></div>
     </div>
+    <div class="f"><label for="notes">Notes <span class="hint">(optional)</span></label><textarea id="notes" maxlength="500" rows="3" placeholder="Anything else to add?"></textarea></div>
   </div>
 
   <button class="go" id="save">Record Sales</button>
@@ -100,7 +105,7 @@ var SUPABASE_ANON_KEY = "sb_publishable_IkdHjG4Ktopw3d1CD7G8IA_5oCLeEpy";
 // ===========================================================
 var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;   // palitan ng totoong pangalan
 var PAYS=["Bank Transfer", "BillEase", "Cash", "Credit Card", "GCash", "GGives", "Skyro"];
-var ADDONS=[["case","Silicone Case","has_case","case_price"],["box","Box","has_box","box_price"],["gift","Gift Box","has_gift_box","gift_box_price"],["complete","Complete Package","has_complete_package","complete_package_price"],["fulltemp","Full Tempered","has_full_tempered","full_tempered_price"],["regtemp","Regular Tempered","has_regular_tempered","regular_tempered_price"]];
+var ADDONS=[["case","Silicone Case","has_case","case_price","case_qty"],["temp","Tempered Glass","has_tempered","tempered_price"],["box","Box","has_box","box_price"],["gift","Gift Box","has_gift_box","gift_box_price"],["complete","Complete Package","has_complete_package","complete_package_price"],["fulltemp","Full Tempered","has_full_tempered","full_tempered_price"],["regtemp","Regular Tempered","has_regular_tempered","regular_tempered_price"]];
 var $=function(id){return document.getElementById(id)};
 var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
 var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
@@ -121,14 +126,25 @@ ADDONS.forEach(function(a){
   var row=document.createElement("div");row.className="add";
   var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
   l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
-  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder="Price";p.setAttribute("aria-label",a[1]+" price");
-  row.appendChild(l);row.appendChild(p);$("addons").appendChild(row);
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price each":"Price";p.setAttribute("aria-label",a[1]+" price");
+  row.appendChild(l);
+  if(a[4]){
+    var q=document.createElement("input");q.type="number";q.className="qty";q.inputMode="numeric";q.min="1";q.max="99";q.step="1";q.value="1";q.placeholder="Qty";q.setAttribute("aria-label",a[1]+" quantity");
+    row.appendChild(q);a.q=q;a.hint=document.createElement("div");a.hint.className="sub";a.hint.hidden=true;
+    q.addEventListener("input",function(){q.classList.remove("bad");calc()});
+  }
+  row.appendChild(p);if(a.hint)row.appendChild(a.hint);$("addons").appendChild(row);
   a.c=c;a.p=p;
   c.addEventListener("change",function(){row.classList.toggle("on",c.checked);if(c.checked)p.focus();calc()});
   p.addEventListener("input",calc);
 });
+function qtyOf(a){var n=a.q?parseInt(a.q.value,10):1;return n>0?n:1}
+function lineTotal(a){return a.c.checked?Math.round((parseFloat(a.p.value)||0)*qtyOf(a)*100)/100:0}
 function calc(){
-  var t=num("price");ADDONS.forEach(function(a){if(a.c.checked)t+=parseFloat(a.p.value)||0});
+  var t=num("price");ADDONS.forEach(function(a){
+    t+=lineTotal(a);
+    if(a.hint){var n=qtyOf(a),pr=parseFloat(a.p.value)||0;a.hint.hidden=!(a.c.checked&&n>1&&pr>0);a.hint.textContent=n+" × "+peso(pr)+" = "+peso(pr*n)}
+  });
   $("total").textContent=peso(t);
   paySync(t);
   return t;
@@ -167,7 +183,7 @@ function addPay(){
 function resetPays(){$("pays").textContent="";pays=[];addPay()}
 $("addPay").addEventListener("click",addPay);
 ["price"].forEach(function(id){$(id).addEventListener("input",calc)});
-document.querySelectorAll("input,select").forEach(function(e){e.addEventListener("input",function(){e.classList.remove("bad")})});
+document.querySelectorAll("input,select,textarea").forEach(function(e){e.addEventListener("input",function(){e.classList.remove("bad")})});
 
 // history on this device (for the History card and unit suggestions)
 function hist(){try{return JSON.parse(ls("hist")||"[]")}catch(e){return[]}}
@@ -188,7 +204,8 @@ $("save").addEventListener("click",async function(){
   var need=[["branch","Please select a branch."],["clerk","Please input your name."],["unit","Please input the unit or model."],["imei","Please input the IMEI."],["price","Please input the price."],["cust","Please input the customer's name."],["date","Please input the date."]];
   for(var i=0;i<need.length;i++){var e=$(need[i][0]);if(!e.value.trim()){e.classList.add("bad");e.focus();banner(need[i][1],"err");return}}
   if(!/^\d{6,7}$/.test($("imei").value.trim())){$("imei").classList.add("bad");$("imei").focus();banner("The IMEI must be 6 or 7 digits.","err");return}
-  for(var j=0;j<ADDONS.length;j++){var a=ADDONS[j];if(a.c.checked&&a.p.value===""){a.p.focus();banner("Please input the price of "+a[1]+" (0 if free).","err");return}}
+  for(var j=0;j<ADDONS.length;j++){var a=ADDONS[j];
+    if(a.q&&a.c.checked&&!(/^\d+$/.test(a.q.value)&&+a.q.value>=1&&+a.q.value<=99)){a.q.classList.add("bad");a.q.focus();banner("Please input a quantity of 1 to 99 for "+a[1]+".","err");return}if(a.c.checked&&a.p.value===""){a.p.focus();banner("Please input the price of "+a[1]+" (0 if free).","err");return}}
   var total=calc(),plist=[];
   for(var k=0;k<pays.length;k++){
     var p=pays[k],amt=parseFloat(p.amt.value)||0;
@@ -199,17 +216,17 @@ $("save").addEventListener("click",async function(){
   var paidSum=0;plist.forEach(function(x){paidSum+=x.amount});
   if(Math.abs(paidSum-total)>0.009){banner("Payments ("+peso(paidSum)+") must equal the total ("+peso(total)+").","err");return}
   var paySummary=plist.length===1?plist[0].method:plist.map(function(x){return x.method+" "+peso(x.amount)}).join(" + ");
-  var rec={branch:$("branch").value,clerk:$("clerk").value.trim(),sold_on:$("date").value,customer:$("cust").value.trim(),unit:$("unit").value.trim(),specs:$("specs").value.trim()||null,imei_last:$("imei").value.trim(),price:num("price"),payment:paySummary,payments:plist,total:total};
-  ADDONS.forEach(function(a){rec[a[2]]=a.c.checked;rec[a[3]]=a.c.checked?(parseFloat(a.p.value)||0):0});
+  var rec={branch:$("branch").value,clerk:$("clerk").value.trim(),sold_on:$("date").value,customer:$("cust").value.trim(),unit:$("unit").value.trim(),specs:$("specs").value.trim()||null,notes:$("notes").value.trim()||null,imei_last:$("imei").value.trim(),price:num("price"),payment:paySummary,payments:plist,total:total};
+  ADDONS.forEach(function(a){rec[a[2]]=a.c.checked;rec[a[3]]=lineTotal(a);if(a[4])rec[a[4]]=a.c.checked?qtyOf(a):1});
   busy=true;var b=$("save");b.disabled=true;b.textContent="Saving…";
   var r;try{r=await sb.from("sales").insert(rec)}catch(e){r={error:{message:"offline"}}}
   busy=false;b.disabled=false;b.textContent="Record Sales";
   if(r.error){banner("Not saved. Please check your internet and try again. Your entries are still here.","err");return}
   ls("branch",rec.branch);ls("clerk",rec.clerk);
   var h=hist();h.push({d:today(),u:rec.unit,c:rec.customer,t:rec.total});ls("hist",JSON.stringify(h.slice(-200)));
-  ["unit","specs","imei","price","cust"].forEach(function(id){$(id).value=""});
+  ["unit","specs","imei","price","cust","notes"].forEach(function(id){$(id).value=""});
   $("date").value=today();resetPays();
-  ADDONS.forEach(function(a){a.c.checked=false;a.p.value="";a.c.closest(".add").classList.remove("on")});
+  ADDONS.forEach(function(a){a.c.checked=false;a.p.value="";if(a.q)a.q.value="1";if(a.hint)a.hint.hidden=true;a.c.closest(".add").classList.remove("on")});
   calc();drawHist();banner("Sales recorded!","ok");
 });
 resetPays();
