@@ -86,7 +86,7 @@ var $=function(id){return document.getElementById(id)};
 var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
 var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 var me=null,rows=[],tab="pending",poll=null;
-var FREE=[["has_case","Silicone Case"],["has_tempered","Tempered Glass"],["has_box","Box"],["has_gift_box","Gift Box"],["has_complete_package","Complete Package"],["has_full_tempered","Full Tempered"],["has_regular_tempered","Regular Tempered"]];
+var FREE=[["has_case","Silicone Case"],["has_tempered","Tempered Glass"],["has_box","Box"],["has_gift_box","Gift Box"],["has_complete_package","Complete Package"],["has_full_tempered","Full Tempered"],["has_regular_tempered","Regular Tempered"],["has_apple_earphones","Apple Earphones"],["has_adapter","Adapter"],["has_cord","Cord"]];
 
 var f=$("filter");[["","All branches."]].concat(BRANCHES.map(function(b){return[b,b]})).forEach(function(x){var o=document.createElement("option");o.value=x[0];o.textContent=x[1];f.appendChild(o)});
 
@@ -130,7 +130,7 @@ function render(){
     kv(c,"IMEI",r.imei_last);
     kv(c,"Customer",r.customer);
     if(r.notes)kv(c,"Notes",r.notes);
-    var inc=FREE.filter(function(x){return r[x[0]]}).map(function(x){return x[1]+(x[0]==="has_case"&&r.case_qty>1?" ×"+r.case_qty:"")+" "+peso(r[x[0].replace("has_","")+"_price"])});
+    var inc=FREE.filter(function(x){return r[x[0]]}).map(function(x){var pr=r[x[0].replace("has_","")+"_price"];return x[1]+(x[0]==="has_case"&&r.case_qty>1?" ×"+r.case_qty:"")+" "+(pr>0?peso(pr):"Free")});
     kv(c,"Inclusions",inc.length?inc:"None");
     var pl=Array.isArray(r.payments)&&r.payments.length?r.payments.map(function(p){return p.method+" "+peso(p.amount)}):[r.payment];
     kv(c,pl.length>1?"Payments":"Payment",pl);
@@ -160,9 +160,9 @@ f.addEventListener("change",render);$("refresh").addEventListener("click",load);
 
 function cc(v){v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 $("export").addEventListener("click",function(){
-  var H=["date","branch","clerk","customer","unit","specs","imei_last","capital","price","silicone_case","case_price","case_qty","tempered","tempered_price","box","box_price","gift_box","gift_box_price","complete_package","complete_package_price","full_tempered","full_tempered_price","regular_tempered","regular_tempered_price","total","payment","notes","status"];
+  var H=["date","branch","clerk","customer","unit","specs","imei_last","capital","price","silicone_case","case_price","case_qty","tempered","tempered_price","box","box_price","gift_box","gift_box_price","complete_package","complete_package_price","full_tempered","full_tempered_price","regular_tempered","regular_tempered_price","apple_earphones","apple_earphones_price","adapter","adapter_price","cord","cord_price","total","payment","notes","status"];
   var L=[H.join(",")];
-  vis().forEach(function(r){L.push([r.sold_on,r.branch,r.clerk,r.customer,r.unit,r.specs,r.imei_last,r.capital,r.price,r.has_case,r.case_price,r.case_qty,r.has_tempered,r.tempered_price,r.has_box,r.box_price,r.has_gift_box,r.gift_box_price,r.has_complete_package,r.complete_package_price,r.has_full_tempered,r.full_tempered_price,r.has_regular_tempered,r.regular_tempered_price,r.total,r.payment,r.notes,r.status].map(cc).join(","))});
+  vis().forEach(function(r){L.push([r.sold_on,r.branch,r.clerk,r.customer,r.unit,r.specs,r.imei_last,r.capital,r.price,r.has_case,r.case_price,r.case_qty,r.has_tempered,r.tempered_price,r.has_box,r.box_price,r.has_gift_box,r.gift_box_price,r.has_complete_package,r.complete_package_price,r.has_full_tempered,r.full_tempered_price,r.has_regular_tempered,r.regular_tempered_price,r.has_apple_earphones,r.apple_earphones_price,r.has_adapter,r.adapter_price,r.has_cord,r.cord_price,r.total,r.payment,r.notes,r.status].map(cc).join(","))});
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L.join("\n")],{type:"text/csv"}));a.download="sales.csv";a.click();
 });
 start();

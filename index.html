@@ -105,7 +105,7 @@ var SUPABASE_ANON_KEY = "sb_publishable_IkdHjG4Ktopw3d1CD7G8IA_5oCLeEpy";
 // ===========================================================
 var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;   // palitan ng totoong pangalan
 var PAYS=["Bank Transfer", "BillEase", "Cash", "Credit Card", "GCash", "GGives", "Skyro"];
-var ADDONS=[["case","Silicone Case","has_case","case_price","case_qty"],["box","Box","has_box","box_price"],["gift","Gift Box","has_gift_box","gift_box_price"],["complete","Complete Package","has_complete_package","complete_package_price"],["fulltemp","Full Tempered","has_full_tempered","full_tempered_price"],["regtemp","Regular Tempered","has_regular_tempered","regular_tempered_price"]];
+var ADDONS=[["case","Silicone Case","has_case","case_price","case_qty"],["temp","Tempered Glass","has_tempered","tempered_price"],["box","Box","has_box","box_price"],["gift","Gift Box","has_gift_box","gift_box_price"],["complete","Complete Package","has_complete_package","complete_package_price"],["fulltemp","Full Tempered","has_full_tempered","full_tempered_price"],["regtemp","Regular Tempered","has_regular_tempered","regular_tempered_price"],["earphones","Apple Earphones","has_apple_earphones","apple_earphones_price"],["adapter","Adapter","has_adapter","adapter_price"],["cord","Cord","has_cord","cord_price"]];
 var $=function(id){return document.getElementById(id)};
 var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
 var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
@@ -126,7 +126,7 @@ ADDONS.forEach(function(a){
   var row=document.createElement("div");row.className="add";
   var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
   l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
-  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price":"Price";p.setAttribute("aria-label",a[1]+" price");
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price each":"Free";p.setAttribute("aria-label",a[1]+" price");
   row.appendChild(l);
   if(a[4]){
     var q=document.createElement("input");q.type="number";q.className="qty";q.inputMode="numeric";q.min="1";q.max="99";q.step="1";q.value="1";q.placeholder="Qty";q.setAttribute("aria-label",a[1]+" quantity");
@@ -205,7 +205,7 @@ $("save").addEventListener("click",async function(){
   for(var i=0;i<need.length;i++){var e=$(need[i][0]);if(!e.value.trim()){e.classList.add("bad");e.focus();banner(need[i][1],"err");return}}
   if(!/^\d{6,7}$/.test($("imei").value.trim())){$("imei").classList.add("bad");$("imei").focus();banner("The IMEI must be 6 or 7 digits.","err");return}
   for(var j=0;j<ADDONS.length;j++){var a=ADDONS[j];
-    if(a.q&&a.c.checked&&!(/^\d+$/.test(a.q.value)&&+a.q.value>=1&&+a.q.value<=99)){a.q.classList.add("bad");a.q.focus();banner("Please input a quantity of 1 to 99 for "+a[1]+".","err");return}if(a.c.checked&&a.p.value===""){a.p.focus();banner("Please input the price of "+a[1]+" (0 if free).","err");return}}
+    if(a.q&&a.c.checked&&!(/^\d+$/.test(a.q.value)&&+a.q.value>=1&&+a.q.value<=99)){a.q.classList.add("bad");a.q.focus();banner("Please input a quantity of 1 to 99 for "+a[1]+".","err");return}}
   var total=calc(),plist=[];
   for(var k=0;k<pays.length;k++){
     var p=pays[k],amt=parseFloat(p.amt.value)||0;
