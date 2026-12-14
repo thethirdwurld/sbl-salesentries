@@ -73,7 +73,7 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
     <p class="sec">Sold Item</p>
     <div class="f"><label for="unit">Unit / Model</label><input id="unit" list="units" autocomplete="off" placeholder="e.g. iPhone 11"><datalist id="units"></datalist></div>
     <div class="f"><label for="specs">Specifications <span class="hint">(GB, Color)</span></label><input id="specs" autocomplete="off" placeholder="e.g. 128GB, Black"></div>
-    <div class="f"><label for="imei">IMEI <span class="hint">(15 digits)</span></label><input id="imei" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="15-digit IMEI"></div>
+    <div class="f"><label for="imei">IMEI <span class="hint">(15 digits)</span></label><input id="imei" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="IMEI"></div>
     <div class="f"><label for="price">(₱) Price</label><input id="price" type="number" inputmode="decimal" min="0" step="any"></div>
   </div>
 
@@ -89,13 +89,13 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
     <div class="f"><label for="date">Date</label><input id="date" type="date"></div>
     <div class="f"><label>Mode of Payment</label>
       <div id="pays"></div>
-      <button type="button" class="link" id="addPay">+ Split payment (add another method)</button>
+      <button type="button" class="link" id="addPay">+ Split Payment (Add Method)</button>
       <div class="sum" id="paySum"></div>
     </div>
     <div class="f"><label for="notes">Notes <span class="hint">(optional)</span></label><textarea id="notes" maxlength="500" rows="3" placeholder="Anything else to add?"></textarea></div>
     <div class="f"><label>Photos</label>
       <input type="file" id="photoIn" accept="image/*" multiple hidden>
-      <button type="button" class="pick" id="addPhoto">📷 Add photo</button>
+      <button type="button" class="pick" id="addPhoto">Attach Photo</button>
       <div class="thumbs" id="thumbs"></div>
     </div>
   </div>
@@ -178,9 +178,9 @@ function paySync(t){
 function addPay(){
   if(pays.length===1&&!pays[0].touched){pays[0].amt.value="";pays[0].touched=true}
   var row=document.createElement("div");row.className="pay";
-  var sel=document.createElement("select");fill(sel,PAYS,"Select method");sel.setAttribute("aria-label","Payment method");
-  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment amount");
-  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove payment");
+  var sel=document.createElement("select");fill(sel,PAYS,"Select Payment");sel.setAttribute("aria-label","Payment Method");
+  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment Amount");
+  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove Payment");
   var p={row:row,sel:sel,amt:amt,rm:rm,touched:pays.length>0};
   amt.addEventListener("input",function(){p.touched=true;amt.classList.remove("bad");calc()});
   sel.addEventListener("input",function(){sel.classList.remove("bad")});
