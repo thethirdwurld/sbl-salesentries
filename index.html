@@ -58,7 +58,7 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 </head>
 <body>
 <main>
-  <h1>SBL Sales</h1>
+  <h1>📱 Sales Entry</h1>
   <div id="banner" class="banner" role="status" hidden></div>
 
   <div class="card">
@@ -89,11 +89,11 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
     <div class="f"><label for="date">Date</label><input id="date" type="date"></div>
     <div class="f"><label>Mode of Payment</label>
       <div id="pays"></div>
-      <button type="button" class="link" id="addPay">+ Split Payment (Add Method)</button>
+      <button type="button" class="link" id="addPay">+ Split payment (add another method)</button>
       <div class="sum" id="paySum"></div>
     </div>
     <div class="f"><label for="notes">Notes <span class="hint">(optional)</span></label><textarea id="notes" maxlength="500" rows="3" placeholder="Anything else to add?"></textarea></div>
-    <div class="f"><label>Photos <span class="hint">(optional, up to 3 — e.g. receipt, payment proof)</span></label>
+    <div class="f"><label>Photos</label>
       <input type="file" id="photoIn" accept="image/*" multiple hidden>
       <button type="button" class="pick" id="addPhoto">📷 Add photo</button>
       <div class="thumbs" id="thumbs"></div>
@@ -137,7 +137,7 @@ ADDONS.forEach(function(a){
   var row=document.createElement("div");row.className="add";
   var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
   l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
-  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price":"";p.setAttribute("aria-label",a[1]+" price");
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price each":"Free";p.setAttribute("aria-label",a[1]+" price");
   row.appendChild(l);
   if(a[4]){
     var q=document.createElement("input");q.type="number";q.className="qty";q.inputMode="numeric";q.min="1";q.max="99";q.step="1";q.value="1";q.placeholder="Qty";q.setAttribute("aria-label",a[1]+" quantity");
@@ -170,7 +170,7 @@ function paySync(t){
   var rem=Math.round((t-paid)*100)/100,el=$("paySum");
   if(pays.length<2&&Math.abs(rem)<0.005){el.textContent="";el.hidden=true;return}
   el.hidden=false;
-  var st=Math.abs(rem)<0.005?"Fully Paid ✓":(rem>0?"Remaining: "+peso(rem):"Over by: "+peso(-rem));
+  var st=Math.abs(rem)<0.005?"Fully paid ✓":(rem>0?"Remaining: "+peso(rem):"Over by: "+peso(-rem));
   el.innerHTML="";var a=document.createElement("span");a.textContent="Paid: "+peso(paid)+" of "+peso(t);
   var b=document.createElement("b");b.textContent=st;b.className=Math.abs(rem)<0.005?"okc":"warn";
   el.appendChild(a);el.appendChild(b);
@@ -178,9 +178,9 @@ function paySync(t){
 function addPay(){
   if(pays.length===1&&!pays[0].touched){pays[0].amt.value="";pays[0].touched=true}
   var row=document.createElement("div");row.className="pay";
-  var sel=document.createElement("select");fill(sel,PAYS,"Select Payment");sel.setAttribute("aria-label","Payment Mthod");
-  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment Amount");
-  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove Payment");
+  var sel=document.createElement("select");fill(sel,PAYS,"Select method");sel.setAttribute("aria-label","Payment method");
+  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment amount");
+  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove payment");
   var p={row:row,sel:sel,amt:amt,rm:rm,touched:pays.length>0};
   amt.addEventListener("input",function(){p.touched=true;amt.classList.remove("bad");calc()});
   sel.addEventListener("input",function(){sel.classList.remove("bad")});
@@ -277,7 +277,11 @@ $("save").addEventListener("click",async function(){
   b.textContent="Saving…";
   var r;try{r=await sb.from("sales").insert(rec)}catch(e){r={error:{message:"offline"}}}
   busy=false;b.disabled=false;b.textContent="Record Sales";
-  if(r.error){banner("Not saved. Please check your internet and try again. Your entries are still here.","err");return}
+  if(r.error){
+    var em=String(r.error.message||"");
+    if(em==="offline"||/fetch|network/i.test(em))banner("Not saved. Please check your internet and try again. Your entries are still here.","err");
+    else banner("Not saved. Please tell the admin: "+em,"err");
+    return}
   photos.forEach(function(p){URL.revokeObjectURL(p.url)});photos=[];drawThumbs();
   ls("branch",rec.branch);ls("clerk",rec.clerk);
   var h=hist();h.push({d:today(),u:rec.unit,c:rec.customer,t:rec.total});ls("hist",JSON.stringify(h.slice(-200)));
