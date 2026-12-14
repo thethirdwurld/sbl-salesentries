@@ -73,7 +73,7 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
     <p class="sec">Sold Item</p>
     <div class="f"><label for="unit">Unit / Model</label><input id="unit" list="units" autocomplete="off" placeholder="e.g. iPhone 11"><datalist id="units"></datalist></div>
     <div class="f"><label for="specs">Specifications <span class="hint">(GB, Color)</span></label><input id="specs" autocomplete="off" placeholder="e.g. 128GB, Black"></div>
-    <div class="f"><label for="imei">IMEI <span class="hint">(last 6 o 7 digits)</span></label><input id="imei" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="123456"></div>
+    <div class="f"><label for="imei">IMEI <span class="hint">(15 digits, dial *#06# to check)</span></label><input id="imei" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="15-digit IMEI"></div>
     <div class="f"><label for="price">(₱) Price</label><input id="price" type="number" inputmode="decimal" min="0" step="any"></div>
   </div>
 
@@ -245,12 +245,13 @@ $("photoIn").addEventListener("change",async function(e){
   drawThumbs();
 });
 
+$("imei").addEventListener("input",function(){var v=this.value.replace(/\D/g,"").slice(0,15);if(v!==this.value)this.value=v});
 var busy=false;
 $("save").addEventListener("click",async function(){
   if(busy)return;
   var need=[["branch","Please select a branch."],["clerk","Please input your name."],["unit","Please input the unit or model."],["imei","Please input the IMEI."],["price","Please input the price."],["cust","Please input the customer's name."],["date","Please input the date."]];
   for(var i=0;i<need.length;i++){var e=$(need[i][0]);if(!e.value.trim()){e.classList.add("bad");e.focus();banner(need[i][1],"err");return}}
-  if(!/^\d{6,7}$/.test($("imei").value.trim())){$("imei").classList.add("bad");$("imei").focus();banner("The IMEI must be 6 or 7 digits.","err");return}
+  if(!/^\d{15}$/.test($("imei").value.trim())){$("imei").classList.add("bad");$("imei").focus();banner("The IMEI must be exactly 15 digits.","err");return}
   for(var j=0;j<ADDONS.length;j++){var a=ADDONS[j];
     if(a.q&&a.c.checked&&!(/^\d+$/.test(a.q.value)&&+a.q.value>=1&&+a.q.value<=99)){a.q.classList.add("bad");a.q.focus();banner("Please input a quantity of 1 to 99 for "+a[1]+".","err");return}}
   var total=calc(),plist=[];
