@@ -100,7 +100,7 @@ var SUPABASE_ANON_KEY = "sb_publishable_IkdHjG4Ktopw3d1CD7G8IA_5oCLeEpy";
 // ===========================================================
 var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;   // palitan ng totoong pangalan
 var PAYS=["Bank Transfer", "BillEase", "Cash", "Credit Card", "GCash", "GGives", "Skyro"];
-var ADDONS=[["case","Silicone Case","has_case","case_price"],["temp","Tempered Glass","has_tempered","tempered_price"],["box","Box","has_box","box_price"],["gift","Gift Box","has_gift_box","gift_box_price"]];
+var ADDONS=[["case","Silicone Case","has_case","case_price"],["temp","Tempered Glass","has_tempered","tempered_price"],["box","Box","has_box","box_price"],["gift","Gift Box","has_gift_box","gift_box_price"],["complete","Complete Package","has_complete_package","complete_package_price"],["fulltemp","Full Tempered","has_full_tempered","full_tempered_price"],["regtemp","Regular Tempered","has_regular_tempered","regular_tempered_price"]];
 var $=function(id){return document.getElementById(id)};
 var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
 var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);

@@ -86,7 +86,7 @@ var $=function(id){return document.getElementById(id)};
 var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
 var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 var me=null,rows=[],tab="pending",poll=null;
-var FREE=[["has_case","Silicone Case"],["has_tempered","Tempered Glass"],["has_box","Box"],["has_gift_box","Gift Box"]];
+var FREE=[["has_case","Silicone Case"],["has_tempered","Tempered Glass"],["has_box","Box"],["has_gift_box","Gift Box"],["has_complete_package","Complete Package"],["has_full_tempered","Full Tempered"],["has_regular_tempered","Regular Tempered"]];
 
 var f=$("filter");[["","All branches."]].concat(BRANCHES.map(function(b){return[b,b]})).forEach(function(x){var o=document.createElement("option");o.value=x[0];o.textContent=x[1];f.appendChild(o)});
 
@@ -159,9 +159,9 @@ f.addEventListener("change",render);$("refresh").addEventListener("click",load);
 
 function cc(v){v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 $("export").addEventListener("click",function(){
-  var H=["date","branch","clerk","customer","unit","specs","imei_last","capital","price","silicone_case","case_price","tempered","tempered_price","box","box_price","gift_box","gift_box_price","total","payment","status"];
+  var H=["date","branch","clerk","customer","unit","specs","imei_last","capital","price","silicone_case","case_price","tempered","tempered_price","box","box_price","gift_box","gift_box_price","complete_package","complete_package_price","full_tempered","full_tempered_price","regular_tempered","regular_tempered_price","total","payment","status"];
   var L=[H.join(",")];
-  vis().forEach(function(r){L.push([r.sold_on,r.branch,r.clerk,r.customer,r.unit,r.specs,r.imei_last,r.capital,r.price,r.has_case,r.case_price,r.has_tempered,r.tempered_price,r.has_box,r.box_price,r.has_gift_box,r.gift_box_price,r.total,r.payment,r.status].map(cc).join(","))});
+  vis().forEach(function(r){L.push([r.sold_on,r.branch,r.clerk,r.customer,r.unit,r.specs,r.imei_last,r.capital,r.price,r.has_case,r.case_price,r.has_tempered,r.tempered_price,r.has_box,r.box_price,r.has_gift_box,r.gift_box_price,r.has_complete_package,r.complete_package_price,r.has_full_tempered,r.full_tempered_price,r.has_regular_tempered,r.regular_tempered_price,r.total,r.payment,r.status].map(cc).join(","))});
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([L.join("\n")],{type:"text/csv"}));a.download="sales.csv";a.click();
 });
 start();
