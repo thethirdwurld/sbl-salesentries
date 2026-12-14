@@ -170,7 +170,7 @@ function paySync(t){
   var rem=Math.round((t-paid)*100)/100,el=$("paySum");
   if(pays.length<2&&Math.abs(rem)<0.005){el.textContent="";el.hidden=true;return}
   el.hidden=false;
-  var st=Math.abs(rem)<0.005?"Fully paid ✓":(rem>0?"Remaining: "+peso(rem):"Over by: "+peso(-rem));
+  var st=Math.abs(rem)<0.005?"Fully Paid ✓":(rem>0?"Remaining: "+peso(rem):"Over by: "+peso(-rem));
   el.innerHTML="";var a=document.createElement("span");a.textContent="Paid: "+peso(paid)+" of "+peso(t);
   var b=document.createElement("b");b.textContent=st;b.className=Math.abs(rem)<0.005?"okc":"warn";
   el.appendChild(a);el.appendChild(b);
@@ -178,9 +178,9 @@ function paySync(t){
 function addPay(){
   if(pays.length===1&&!pays[0].touched){pays[0].amt.value="";pays[0].touched=true}
   var row=document.createElement("div");row.className="pay";
-  var sel=document.createElement("select");fill(sel,PAYS,"Select method");sel.setAttribute("aria-label","Payment method");
-  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment amount");
-  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove payment");
+  var sel=document.createElement("select");fill(sel,PAYS,"Select Payment");sel.setAttribute("aria-label","Payment Mthod");
+  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment Amount");
+  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove Payment");
   var p={row:row,sel:sel,amt:amt,rm:rm,touched:pays.length>0};
   amt.addEventListener("input",function(){p.touched=true;amt.classList.remove("bad");calc()});
   sel.addEventListener("input",function(){sel.classList.remove("bad")});
