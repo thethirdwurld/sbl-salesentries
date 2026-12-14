@@ -126,7 +126,7 @@ ADDONS.forEach(function(a){
   var row=document.createElement("div");row.className="add";
   var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
   l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
-  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price each":"Price";p.setAttribute("aria-label",a[1]+" price");
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price":"Price";p.setAttribute("aria-label",a[1]+" price");
   row.appendChild(l);
   if(a[4]){
     var q=document.createElement("input");q.type="number";q.className="qty";q.inputMode="numeric";q.min="1";q.max="99";q.step="1";q.value="1";q.placeholder="Qty";q.setAttribute("aria-label",a[1]+" quantity");
