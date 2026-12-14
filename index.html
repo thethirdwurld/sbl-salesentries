@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>SBL Sales Entries</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--text:#1a1d21;--muted:#667085;--line:#d5dae1;--accent:#0f766e;--accent-t:#fff;--bad:#b42318;--good:#067647;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1b2026;--text:#eceff3;--muted:#98a2b3;--line:#2e3640;--accent:#2dd4bf;--accent-t:#04201d;--bad:#f97066;--good:#47cd89;color-scheme:dark}}
 *,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:18px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
 h1{font-size:1.4rem;margin:6px 0 12px}
@@ -35,6 +36,13 @@ button.go:disabled{opacity:.6}
 .mine{font-size:.9rem;width:100%;border-collapse:collapse}
 .mine td{padding:6px 4px;border-bottom:1px solid var(--line)}
 .mine td:last-child{text-align:right}
+.pay{display:grid;grid-template-columns:minmax(0,1fr) 120px 42px;gap:8px;margin-bottom:8px}
+.pay button{padding:0;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--bad);font-size:1.1rem;cursor:pointer}
+.link{background:none;border:0;color:var(--accent);font:inherit;font-weight:600;padding:6px 0;cursor:pointer}
+.warn{color:var(--bad)}.okc{color:var(--good)}
+main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+@media (max-width:380px){.two{grid-template-columns:1fr}.pay{grid-template-columns:minmax(0,1fr) 100px 42px}}
+@media (min-width:768px){main{max-width:640px}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -68,9 +76,11 @@ button.go:disabled{opacity:.6}
   <div class="card">
     <p class="sec">Buyer & Mode of Payment</p>
     <div class="f"><label for="cust">Customer Name</label><input id="cust" autocomplete="off"></div>
-    <div class="two">
-      <div class="f"><label for="date">Date</label><input id="date" type="date"></div>
-      <div class="f"><label for="pay">Mode of Payment</label><select id="pay"></select></div>
+    <div class="f"><label for="date">Date</label><input id="date" type="date"></div>
+    <div class="f"><label>Mode of Payment</label>
+      <div id="pays"></div>
+      <button type="button" class="link" id="addPay">+ Split payment (add another method)</button>
+      <div class="sum" id="paySum"></div>
     </div>
   </div>
 
@@ -102,7 +112,7 @@ function banner(t,c){var b=$("banner");b.textContent=t;b.className="banner "+c;b
 
 function fill(sel,list,ph){if(ph){var o=document.createElement("option");o.value="";o.textContent=ph;sel.appendChild(o)}
   list.forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o)})}
-fill($("branch"),BRANCHES,"Select Branch");fill($("pay"),PAYS);
+fill($("branch"),BRANCHES,"Select Branch");
 if(BRANCHES.indexOf(ls("branch"))>-1)$("branch").value=ls("branch");
 if(ls("clerk"))$("clerk").value=ls("clerk");
 $("date").value=today();
@@ -111,7 +121,7 @@ ADDONS.forEach(function(a){
   var row=document.createElement("div");row.className="add";
   var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
   l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
-  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder="Price";p.setAttribute("aria-label",a[1]+" presyo");
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder="Price";p.setAttribute("aria-label",a[1]+" price");
   row.appendChild(l);row.appendChild(p);$("addons").appendChild(row);
   a.c=c;a.p=p;
   c.addEventListener("change",function(){row.classList.toggle("on",c.checked);if(c.checked)p.focus();calc()});
@@ -120,12 +130,46 @@ ADDONS.forEach(function(a){
 function calc(){
   var t=num("price");ADDONS.forEach(function(a){if(a.c.checked)t+=parseFloat(a.p.value)||0});
   $("total").textContent=peso(t);
+  paySync(t);
   return t;
 }
+
+// ---- payments (supports split payments) ----
+var pays=[];
+function paySync(t){
+  if(pays.length===1&&!pays[0].touched)pays[0].amt.value=t>0?t:"";
+  pays.forEach(function(p){p.rm.hidden=pays.length<2});
+  var paid=0;pays.forEach(function(p){paid+=parseFloat(p.amt.value)||0});
+  var rem=Math.round((t-paid)*100)/100,el=$("paySum");
+  if(pays.length<2&&Math.abs(rem)<0.005){el.textContent="";el.hidden=true;return}
+  el.hidden=false;
+  var st=Math.abs(rem)<0.005?"Fully paid ✓":(rem>0?"Remaining: "+peso(rem):"Over by: "+peso(-rem));
+  el.innerHTML="";var a=document.createElement("span");a.textContent="Paid: "+peso(paid)+" of "+peso(t);
+  var b=document.createElement("b");b.textContent=st;b.className=Math.abs(rem)<0.005?"okc":"warn";
+  el.appendChild(a);el.appendChild(b);
+}
+function addPay(){
+  if(pays.length===1&&!pays[0].touched){pays[0].amt.value="";pays[0].touched=true}
+  var row=document.createElement("div");row.className="pay";
+  var sel=document.createElement("select");fill(sel,PAYS,"Select method");sel.setAttribute("aria-label","Payment method");
+  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment amount");
+  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove payment");
+  var p={row:row,sel:sel,amt:amt,rm:rm,touched:pays.length>0};
+  amt.addEventListener("input",function(){p.touched=true;amt.classList.remove("bad");calc()});
+  sel.addEventListener("input",function(){sel.classList.remove("bad")});
+  rm.addEventListener("click",function(){
+    pays.splice(pays.indexOf(p),1);row.remove();
+    if(pays.length===1)pays[0].touched=false;calc();
+  });
+  row.appendChild(sel);row.appendChild(amt);row.appendChild(rm);$("pays").appendChild(row);
+  pays.push(p);calc();
+}
+function resetPays(){$("pays").textContent="";pays=[];addPay()}
+$("addPay").addEventListener("click",addPay);
 ["price"].forEach(function(id){$(id).addEventListener("input",calc)});
 document.querySelectorAll("input,select").forEach(function(e){e.addEventListener("input",function(){e.classList.remove("bad")})});
 
-// history sa device na ito (para sa "Naipasok ko na" at suggestions ng unit)
+// history on this device (for the History card and unit suggestions)
 function hist(){try{return JSON.parse(ls("hist")||"[]")}catch(e){return[]}}
 function drawHist(){
   var h=hist(),t=today(),mine=h.filter(function(x){return x.d===t});
@@ -143,22 +187,32 @@ $("save").addEventListener("click",async function(){
   if(busy)return;
   var need=[["branch","Please select a branch."],["clerk","Please input your name."],["unit","Please input the unit or model."],["imei","Please input the IMEI."],["price","Please input the price."],["cust","Please input the customer's name."],["date","Please input the date."]];
   for(var i=0;i<need.length;i++){var e=$(need[i][0]);if(!e.value.trim()){e.classList.add("bad");e.focus();banner(need[i][1],"err");return}}
-  if(!/^\d{6,7}$/.test($("imei").value.trim())){$("imei").classList.add("bad");$("imei").focus();banner("Ang IMEI ay dapat 6 o 7 numero lang.","err");return}
-  for(var j=0;j<ADDONS.length;j++){var a=ADDONS[j];if(a.c.checked&&a.p.value===""){a.p.focus();banner("Ilagay ang presyo ng "+a[1]+" (0 kung libre).","err");return}}
-  var rec={branch:$("branch").value,clerk:$("clerk").value.trim(),sold_on:$("date").value,customer:$("cust").value.trim(),unit:$("unit").value.trim(),specs:$("specs").value.trim()||null,imei_last:$("imei").value.trim(),price:num("price"),payment:$("pay").value,total:calc()};
+  if(!/^\d{6,7}$/.test($("imei").value.trim())){$("imei").classList.add("bad");$("imei").focus();banner("The IMEI must be 6 or 7 digits.","err");return}
+  for(var j=0;j<ADDONS.length;j++){var a=ADDONS[j];if(a.c.checked&&a.p.value===""){a.p.focus();banner("Please input the price of "+a[1]+" (0 if free).","err");return}}
+  var total=calc(),plist=[];
+  for(var k=0;k<pays.length;k++){
+    var p=pays[k],amt=parseFloat(p.amt.value)||0;
+    if(!p.sel.value){p.sel.classList.add("bad");p.sel.focus();banner(pays.length>1?"Please select a method for each payment.":"Please select a mode of payment.","err");return}
+    if(amt<=0&&total>0){p.amt.classList.add("bad");p.amt.focus();banner("Please input the amount for each payment.","err");return}
+    plist.push({method:p.sel.value,amount:amt});
+  }
+  var paidSum=0;plist.forEach(function(x){paidSum+=x.amount});
+  if(Math.abs(paidSum-total)>0.009){banner("Payments ("+peso(paidSum)+") must equal the total ("+peso(total)+").","err");return}
+  var paySummary=plist.length===1?plist[0].method:plist.map(function(x){return x.method+" "+peso(x.amount)}).join(" + ");
+  var rec={branch:$("branch").value,clerk:$("clerk").value.trim(),sold_on:$("date").value,customer:$("cust").value.trim(),unit:$("unit").value.trim(),specs:$("specs").value.trim()||null,imei_last:$("imei").value.trim(),price:num("price"),payment:paySummary,payments:plist,total:total};
   ADDONS.forEach(function(a){rec[a[2]]=a.c.checked;rec[a[3]]=a.c.checked?(parseFloat(a.p.value)||0):0});
-  busy=true;var b=$("save");b.disabled=true;b.textContent="Sine-save…";
+  busy=true;var b=$("save");b.disabled=true;b.textContent="Saving…";
   var r;try{r=await sb.from("sales").insert(rec)}catch(e){r={error:{message:"offline"}}}
-  busy=false;b.disabled=false;b.textContent="Please save.";
-  if(r.error){banner("Hindi na-save. Paki-check ang internet at subukan ulit. Entries saved.","err");return}
+  busy=false;b.disabled=false;b.textContent="Record Sales";
+  if(r.error){banner("Not saved. Please check your internet and try again. Your entries are still here.","err");return}
   ls("branch",rec.branch);ls("clerk",rec.clerk);
   var h=hist();h.push({d:today(),u:rec.unit,c:rec.customer,t:rec.total});ls("hist",JSON.stringify(h.slice(-200)));
   ["unit","specs","imei","price","cust"].forEach(function(id){$(id).value=""});
-  $("date").value=today();$("pay").selectedIndex=0;
+  $("date").value=today();resetPays();
   ADDONS.forEach(function(a){a.c.checked=false;a.p.value="";a.c.closest(".add").classList.remove("on")});
   calc();drawHist();banner("Sales recorded!","ok");
 });
-calc();
+resetPays();
 </script>
 </body>
 </html>
