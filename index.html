@@ -137,7 +137,7 @@ ADDONS.forEach(function(a){
   var row=document.createElement("div");row.className="add";
   var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
   l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
-  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price each":"Free";p.setAttribute("aria-label",a[1]+" price");
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price":"";p.setAttribute("aria-label",a[1]+" price");
   row.appendChild(l);
   if(a[4]){
     var q=document.createElement("input");q.type="number";q.className="qty";q.inputMode="numeric";q.min="1";q.max="99";q.step="1";q.value="1";q.placeholder="Qty";q.setAttribute("aria-label",a[1]+" quantity");
@@ -170,7 +170,7 @@ function paySync(t){
   var rem=Math.round((t-paid)*100)/100,el=$("paySum");
   if(pays.length<2&&Math.abs(rem)<0.005){el.textContent="";el.hidden=true;return}
   el.hidden=false;
-  var st=Math.abs(rem)<0.005?"Fully paid ✓":(rem>0?"Remaining: "+peso(rem):"Over by: "+peso(-rem));
+  var st=Math.abs(rem)<0.005?"Fully Paid!":(rem>0?"Remaining: "+peso(rem):"Over by: "+peso(-rem));
   el.innerHTML="";var a=document.createElement("span");a.textContent="Paid: "+peso(paid)+" of "+peso(t);
   var b=document.createElement("b");b.textContent=st;b.className=Math.abs(rem)<0.005?"okc":"warn";
   el.appendChild(a);el.appendChild(b);
