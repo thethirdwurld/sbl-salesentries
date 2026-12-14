@@ -40,6 +40,12 @@ button.go:disabled{opacity:.6}
 .mine{font-size:.9rem;width:100%;border-collapse:collapse}
 .mine td{padding:6px 4px;border-bottom:1px solid var(--line)}
 .mine td:last-child{text-align:right}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.thumb{position:relative;width:84px;height:84px}
+.thumb img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1.5px solid var(--line)}
+.thumb button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:0;background:var(--bad);color:#fff;font-size:.9rem;cursor:pointer}
+.pick{width:100%;font:inherit;padding:13px;border:1.5px dashed var(--line);border-radius:10px;background:var(--bg);color:var(--text);cursor:pointer}
+.pick:disabled{opacity:.5}
 .pay{display:grid;grid-template-columns:minmax(0,1fr) 120px 42px;gap:8px;margin-bottom:8px}
 .pay button{padding:0;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--bad);font-size:1.1rem;cursor:pointer}
 .link{background:none;border:0;color:var(--accent);font:inherit;font-weight:600;padding:6px 0;cursor:pointer}
@@ -83,10 +89,15 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
     <div class="f"><label for="date">Date</label><input id="date" type="date"></div>
     <div class="f"><label>Mode of Payment</label>
       <div id="pays"></div>
-      <button type="button" class="link" id="addPay">+ Split Payment (Add Method)</button>
+      <button type="button" class="link" id="addPay">+ Split payment (add another method)</button>
       <div class="sum" id="paySum"></div>
     </div>
     <div class="f"><label for="notes">Notes <span class="hint">(optional)</span></label><textarea id="notes" maxlength="500" rows="3" placeholder="Anything else to add?"></textarea></div>
+    <div class="f"><label>Photos <span class="hint">(optional, up to 3 — e.g. receipt, payment proof)</span></label>
+      <input type="file" id="photoIn" accept="image/*" multiple hidden>
+      <button type="button" class="pick" id="addPhoto">📷 Add photo</button>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
   </div>
 
   <button class="go" id="save">Record Sales</button>
@@ -105,7 +116,7 @@ var SUPABASE_ANON_KEY = "sb_publishable_IkdHjG4Ktopw3d1CD7G8IA_5oCLeEpy";
 // ===========================================================
 var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;   // palitan ng totoong pangalan
 var PAYS=["Bank Transfer", "BillEase", "Cash", "Credit Card", "GCash", "GGives", "Skyro"];
-var ADDONS=[["complete","Complete Package","has_complete_package","complete_package_price"],["gift","Gift Box","has_gift_box","gift_box_price"],["case","Silicone Case","has_case","case_price","case_qty"],["temp","Tempered Glass","has_tempered","tempered_price"],["box","Box","has_box","box_price"],["fulltemp","Full Tempered","has_full_tempered","full_tempered_price"],["regtemp","Regular Tempered","has_regular_tempered","regular_tempered_price"],["earphones","Apple Earphones","has_apple_earphones","apple_earphones_price"],["adapter","Adapter","has_adapter","adapter_price"],["cord","Cord","has_cord","cord_price"]];
+var ADDONS=[["case","Silicone Case","has_case","case_price","case_qty"],["temp","Tempered Glass","has_tempered","tempered_price"],["box","Box","has_box","box_price"],["gift","Gift Box","has_gift_box","gift_box_price"],["complete","Complete Package","has_complete_package","complete_package_price"],["fulltemp","Full Tempered","has_full_tempered","full_tempered_price"],["regtemp","Regular Tempered","has_regular_tempered","regular_tempered_price"],["earphones","Apple Earphones","has_apple_earphones","apple_earphones_price"],["adapter","Adapter","has_adapter","adapter_price"],["cord","Cord","has_cord","cord_price"]];
 var $=function(id){return document.getElementById(id)};
 var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
 var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
@@ -126,7 +137,7 @@ ADDONS.forEach(function(a){
   var row=document.createElement("div");row.className="add";
   var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
   l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
-  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price":"";p.setAttribute("aria-label",a[1]+" price");
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price each":"Free";p.setAttribute("aria-label",a[1]+" price");
   row.appendChild(l);
   if(a[4]){
     var q=document.createElement("input");q.type="number";q.className="qty";q.inputMode="numeric";q.min="1";q.max="99";q.step="1";q.value="1";q.placeholder="Qty";q.setAttribute("aria-label",a[1]+" quantity");
@@ -167,9 +178,9 @@ function paySync(t){
 function addPay(){
   if(pays.length===1&&!pays[0].touched){pays[0].amt.value="";pays[0].touched=true}
   var row=document.createElement("div");row.className="pay";
-  var sel=document.createElement("select");fill(sel,PAYS,"Select Mode of Payment");sel.setAttribute("aria-label","Payment Method");
-  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment Amount");
-  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove Payment");
+  var sel=document.createElement("select");fill(sel,PAYS,"Select method");sel.setAttribute("aria-label","Payment method");
+  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment amount");
+  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove payment");
   var p={row:row,sel:sel,amt:amt,rm:rm,touched:pays.length>0};
   amt.addEventListener("input",function(){p.touched=true;amt.classList.remove("bad");calc()});
   sel.addEventListener("input",function(){sel.classList.remove("bad")});
@@ -198,6 +209,42 @@ function drawHist(){
 }
 drawHist();
 
+// ---- photos (compressed in the browser, uploaded to Supabase Storage) ----
+var photos=[],MAXP=3,BUCKET="sales-photos";
+function uid(){return (window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16)})}
+function shrink(file){return new Promise(function(res,rej){
+  var u=URL.createObjectURL(file),im=new Image();
+  im.onload=function(){
+    var sc=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement("canvas");
+    cv.width=Math.round(im.naturalWidth*sc);cv.height=Math.round(im.naturalHeight*sc);
+    cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
+    cv.toBlob(function(b){b?res(b):rej()},"image/jpeg",0.75);
+  };
+  im.onerror=function(){URL.revokeObjectURL(u);rej()};im.src=u;
+})}
+function drawThumbs(){
+  var box=$("thumbs");box.textContent="";
+  photos.forEach(function(p,i){
+    var d=document.createElement("div");d.className="thumb";
+    var im=document.createElement("img");im.src=p.url;im.alt="Photo "+(i+1);
+    var x=document.createElement("button");x.type="button";x.textContent="✕";x.setAttribute("aria-label","Remove photo");
+    x.addEventListener("click",function(){URL.revokeObjectURL(p.url);photos.splice(photos.indexOf(p),1);drawThumbs()});
+    d.appendChild(im);d.appendChild(x);box.appendChild(d);
+  });
+  $("addPhoto").disabled=photos.length>=MAXP;
+  $("addPhoto").textContent=photos.length?"📷 Add another photo":"📷 Add photo";
+}
+$("addPhoto").addEventListener("click",function(){$("photoIn").click()});
+$("photoIn").addEventListener("change",async function(e){
+  var files=[].slice.call(e.target.files);e.target.value="";
+  for(var i=0;i<files.length;i++){
+    if(photos.length>=MAXP){banner("Up to "+MAXP+" photos only.","err");break}
+    try{var bl=await shrink(files[i]);photos.push({blob:bl,url:URL.createObjectURL(bl),path:null})}
+    catch(x){banner("Could not read that photo. Please try another.","err")}
+  }
+  drawThumbs();
+});
+
 var busy=false;
 $("save").addEventListener("click",async function(){
   if(busy)return;
@@ -218,10 +265,20 @@ $("save").addEventListener("click",async function(){
   var paySummary=plist.length===1?plist[0].method:plist.map(function(x){return x.method+" "+peso(x.amount)}).join(" + ");
   var rec={branch:$("branch").value,clerk:$("clerk").value.trim(),sold_on:$("date").value,customer:$("cust").value.trim(),unit:$("unit").value.trim(),specs:$("specs").value.trim()||null,notes:$("notes").value.trim()||null,imei_last:$("imei").value.trim(),price:num("price"),payment:paySummary,payments:plist,total:total};
   ADDONS.forEach(function(a){rec[a[2]]=a.c.checked;rec[a[3]]=lineTotal(a);if(a[4])rec[a[4]]=a.c.checked?qtyOf(a):1});
-  busy=true;var b=$("save");b.disabled=true;b.textContent="Saving…";
+  busy=true;var b=$("save");b.disabled=true;b.textContent=photos.length?"Uploading photos…":"Saving…";
+  for(var pi=0;pi<photos.length;pi++){
+    if(photos[pi].path)continue;
+    var np=uid()+".jpg",up;
+    try{up=await sb.storage.from(BUCKET).upload(np,photos[pi].blob,{contentType:"image/jpeg",upsert:false})}catch(e){up={error:{message:"offline"}}}
+    if(up.error){busy=false;b.disabled=false;b.textContent="Record Sales";banner("Photo upload failed. Please check your internet and try again. Your entries are still here.","err");return}
+    photos[pi].path=np;
+  }
+  rec.photos=photos.map(function(p){return p.path});
+  b.textContent="Saving…";
   var r;try{r=await sb.from("sales").insert(rec)}catch(e){r={error:{message:"offline"}}}
   busy=false;b.disabled=false;b.textContent="Record Sales";
   if(r.error){banner("Not saved. Please check your internet and try again. Your entries are still here.","err");return}
+  photos.forEach(function(p){URL.revokeObjectURL(p.url)});photos=[];drawThumbs();
   ls("branch",rec.branch);ls("clerk",rec.clerk);
   var h=hist();h.push({d:today(),u:rec.unit,c:rec.customer,t:rec.total});ls("hist",JSON.stringify(h.slice(-200)));
   ["unit","specs","imei","price","cust","notes"].forEach(function(id){$(id).value=""});
