@@ -80,7 +80,7 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
     </div>
     <div class="f"><label for="unit">Unit / Model</label><input id="unit" list="units" autocomplete="off" placeholder="e.g. iPhone 11"><datalist id="units"></datalist></div>
     <div class="f"><label for="specs">Specifications <span class="hint">(GB, Color)</span></label><input id="specs" autocomplete="off" placeholder="e.g. 128GB, Black"></div>
-    <div class="f"><label for="imei">IMEI <span class="hint">(15 digits, dial *#06# to check)</span></label><input id="imei" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="15-digit IMEI"></div>
+    <div class="f"><label for="imei">IMEI <span class="hint"></span></label><input id="imei" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="15-digit IMEI"></div>
     <div class="f"><label for="price" id="priceLbl">(₱) Price</label><input id="price" type="number" inputmode="decimal" min="0" step="any"></div>
     <div class="f" id="dpWrap" hidden><label for="dp">(₱) Down Payment</label><input id="dp" type="number" inputmode="decimal" min="0" step="any"></div>
   </div>
@@ -145,7 +145,7 @@ ADDONS.forEach(function(a){
   var row=document.createElement("div");row.className="add";
   var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
   l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
-  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price each":"Free";p.setAttribute("aria-label",a[1]+" price");
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price":"";p.setAttribute("aria-label",a[1]+" price");
   row.appendChild(l);
   if(a[4]){
     var q=document.createElement("input");q.type="number";q.className="qty";q.inputMode="numeric";q.min="1";q.max="99";q.step="1";q.value="1";q.placeholder="Qty";q.setAttribute("aria-label",a[1]+" quantity");
@@ -208,11 +208,11 @@ function paySync(t){
 function addPay(){
   if(pays.length===1&&!pays[0].touched){pays[0].amt.value="";pays[0].touched=true}
   var row=document.createElement("div");row.className="pay";
-  var sel=document.createElement("select");fill(sel,PAYS,"Select method");sel.setAttribute("aria-label","Payment method");
-  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment amount");
-  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove payment");
+  var sel=document.createElement("select");fill(sel,PAYS,"Select Method");sel.setAttribute("aria-label","Payment Method");
+  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment amunt");
+  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove Payment");
   var p={row:row,sel:sel,amt:amt,rm:rm,touched:pays.length>0};
-  amt.addEventListener("input",function(){p.touched=true;amt.classList.remove("bad");calc()});
+  amt.addEventListener("input",function(){p.touched=true;amt.classList.remove("bad");calc()});  
   sel.addEventListener("input",function(){sel.classList.remove("bad")});
   rm.addEventListener("click",function(){
     pays.splice(pays.indexOf(p),1);row.remove();
