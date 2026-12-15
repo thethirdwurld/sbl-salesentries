@@ -40,6 +40,10 @@ button.go:disabled{opacity:.6}
 .mine{font-size:.9rem;width:100%;border-collapse:collapse}
 .mine td{padding:6px 4px;border-bottom:1px solid var(--line)}
 .mine td:last-child{text-align:right}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--accent-t);border-color:var(--accent);font-weight:700}
+.sum{flex-wrap:wrap}
 .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .thumb{position:relative;width:84px;height:84px}
 .thumb img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1.5px solid var(--line)}
@@ -71,31 +75,35 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 
   <div class="card">
     <p class="sec">Sold Item</p>
+    <div class="f"><label>Sale Type</label>
+      <div class="seg"><button type="button" class="on" data-t="regular">Regular</button><button type="button" data-t="rto">RTO (Rent to Own)</button></div>
+    </div>
     <div class="f"><label for="unit">Unit / Model</label><input id="unit" list="units" autocomplete="off" placeholder="e.g. iPhone 11"><datalist id="units"></datalist></div>
     <div class="f"><label for="specs">Specifications <span class="hint">(GB, Color)</span></label><input id="specs" autocomplete="off" placeholder="e.g. 128GB, Black"></div>
-    <div class="f"><label for="imei">IMEI <span class="hint">(15 digits)</span></label><input id="imei" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="IMEI"></div>
-    <div class="f"><label for="price">(₱) Price</label><input id="price" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="f"><label for="imei">IMEI <span class="hint">(15 digits, dial *#06# to check)</span></label><input id="imei" inputmode="numeric" maxlength="15" autocomplete="off" placeholder="15-digit IMEI"></div>
+    <div class="f"><label for="price" id="priceLbl">(₱) Price</label><input id="price" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="f" id="dpWrap" hidden><label for="dp">(₱) Down Payment</label><input id="dp" type="number" inputmode="decimal" min="0" step="any"></div>
   </div>
 
   <div class="card">
     <p class="sec">Inclusions <span class="hint">(Paki-pindot kung meron)</span></p>
     <div id="addons"></div>
-    <div class="sum"><span>Total: <b id="total">₱0</b></span></div>
+    <div class="sum"><span>Total: <b id="total">₱0</b></span><span id="dueSpan" hidden>Due today: <b id="due">₱0</b></span><span id="balSpan" hidden>Balance (installment): <b id="bal">₱0</b></span></div>
   </div>
 
   <div class="card">
     <p class="sec">Buyer & Mode of Payment</p>
     <div class="f"><label for="cust">Customer Name</label><input id="cust" autocomplete="off"></div>
     <div class="f"><label for="date">Date</label><input id="date" type="date"></div>
-    <div class="f"><label>Mode of Payment</label>
+    <div class="f"><label id="payLbl">Mode of Payment</label>
       <div id="pays"></div>
-      <button type="button" class="link" id="addPay">+ Split Payment (Add Method)</button>
+      <button type="button" class="link" id="addPay">+ Split payment (add another method)</button>
       <div class="sum" id="paySum"></div>
     </div>
     <div class="f"><label for="notes">Notes <span class="hint">(optional)</span></label><textarea id="notes" maxlength="500" rows="3" placeholder="Anything else to add?"></textarea></div>
     <div class="f"><label>Photos</label>
       <input type="file" id="photoIn" accept="image/*" multiple hidden>
-      <button type="button" class="pick" id="addPhoto">Attach Photo</button>
+      <button type="button" class="pick" id="addPhoto">📷 Add photo</button>
       <div class="thumbs" id="thumbs"></div>
     </div>
   </div>
@@ -137,7 +145,7 @@ ADDONS.forEach(function(a){
   var row=document.createElement("div");row.className="add";
   var l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";
   l.appendChild(c);l.appendChild(document.createTextNode(a[1]));
-  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price":"";p.setAttribute("aria-label",a[1]+" price");
+  var p=document.createElement("input");p.type="number";p.inputMode="decimal";p.min="0";p.step="any";p.placeholder=a[4]?"Price each":"Free";p.setAttribute("aria-label",a[1]+" price");
   row.appendChild(l);
   if(a[4]){
     var q=document.createElement("input");q.type="number";q.className="qty";q.inputMode="numeric";q.min="1";q.max="99";q.step="1";q.value="1";q.placeholder="Qty";q.setAttribute("aria-label",a[1]+" quantity");
@@ -151,13 +159,35 @@ ADDONS.forEach(function(a){
 });
 function qtyOf(a){var n=a.q?parseInt(a.q.value,10):1;return n>0?n:1}
 function lineTotal(a){return a.c.checked?Math.round((parseFloat(a.p.value)||0)*qtyOf(a)*100)/100:0}
+var saleType="regular",dueNow=0;
+function isRTO(){return saleType==="rto"}
+function setType(t){
+  saleType=t;
+  document.querySelectorAll(".seg button").forEach(function(b){b.classList.toggle("on",b.dataset.t===t)});
+  $("dpWrap").hidden=!isRTO();
+  $("priceLbl").textContent=isRTO()?"(₱) RTO Price":"(₱) Price";
+  $("payLbl").textContent=isRTO()?"Mode of Payment (Down Payment)":"Mode of Payment";
+  if(!isRTO())$("dp").value="";
+  if(pays.length===1)pays[0].touched=false;
+  calc();
+}
+document.querySelectorAll(".seg button").forEach(function(b){b.addEventListener("click",function(){setType(b.dataset.t)})});
+$("dp").addEventListener("input",function(){$("dp").classList.remove("bad");calc()});
 function calc(){
-  var t=num("price");ADDONS.forEach(function(a){
-    t+=lineTotal(a);
+  var addons=0;ADDONS.forEach(function(a){
+    addons+=lineTotal(a);
     if(a.hint){var n=qtyOf(a),pr=parseFloat(a.p.value)||0;a.hint.hidden=!(a.c.checked&&n>1&&pr>0);a.hint.textContent=n+" × "+peso(pr)+" = "+peso(pr*n)}
   });
+  var t=num("price")+addons;
   $("total").textContent=peso(t);
-  paySync(t);
+  dueNow=t;
+  $("dueSpan").hidden=$("balSpan").hidden=!isRTO();
+  if(isRTO()){
+    var dp=num("dp");dueNow=Math.round((dp+addons)*100)/100;
+    var bal=Math.round((num("price")-dp)*100)/100;
+    $("due").textContent=peso(dueNow);$("bal").textContent=peso(bal);$("bal").style.color=bal<0?"var(--bad)":"";
+  }
+  paySync(dueNow);
   return t;
 }
 
@@ -170,7 +200,7 @@ function paySync(t){
   var rem=Math.round((t-paid)*100)/100,el=$("paySum");
   if(pays.length<2&&Math.abs(rem)<0.005){el.textContent="";el.hidden=true;return}
   el.hidden=false;
-  var st=Math.abs(rem)<0.005?"Fully Paid!":(rem>0?"Remaining: "+peso(rem):"Over by: "+peso(-rem));
+  var st=Math.abs(rem)<0.005?"Fully paid ✓":(rem>0?"Remaining: "+peso(rem):"Over by: "+peso(-rem));
   el.innerHTML="";var a=document.createElement("span");a.textContent="Paid: "+peso(paid)+" of "+peso(t);
   var b=document.createElement("b");b.textContent=st;b.className=Math.abs(rem)<0.005?"okc":"warn";
   el.appendChild(a);el.appendChild(b);
@@ -178,9 +208,9 @@ function paySync(t){
 function addPay(){
   if(pays.length===1&&!pays[0].touched){pays[0].amt.value="";pays[0].touched=true}
   var row=document.createElement("div");row.className="pay";
-  var sel=document.createElement("select");fill(sel,PAYS,"Select Payment");sel.setAttribute("aria-label","Payment Method");
-  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment Amount");
-  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove Payment");
+  var sel=document.createElement("select");fill(sel,PAYS,"Select method");sel.setAttribute("aria-label","Payment method");
+  var amt=document.createElement("input");amt.type="number";amt.inputMode="decimal";amt.min="0";amt.step="any";amt.placeholder="Amount";amt.setAttribute("aria-label","Payment amount");
+  var rm=document.createElement("button");rm.type="button";rm.textContent="✕";rm.setAttribute("aria-label","Remove payment");
   var p={row:row,sel:sel,amt:amt,rm:rm,touched:pays.length>0};
   amt.addEventListener("input",function(){p.touched=true;amt.classList.remove("bad");calc()});
   sel.addEventListener("input",function(){sel.classList.remove("bad")});
@@ -255,16 +285,21 @@ $("save").addEventListener("click",async function(){
   for(var j=0;j<ADDONS.length;j++){var a=ADDONS[j];
     if(a.q&&a.c.checked&&!(/^\d+$/.test(a.q.value)&&+a.q.value>=1&&+a.q.value<=99)){a.q.classList.add("bad");a.q.focus();banner("Please input a quantity of 1 to 99 for "+a[1]+".","err");return}}
   var total=calc(),plist=[];
+  if(isRTO()){
+    var dpv=num("dp");
+    if(dpv<=0){$("dp").classList.add("bad");$("dp").focus();banner("Please input the down payment.","err");return}
+    if(dpv>num("price")){$("dp").classList.add("bad");$("dp").focus();banner("The down payment can't be higher than the RTO price.","err");return}
+  }
   for(var k=0;k<pays.length;k++){
     var p=pays[k],amt=parseFloat(p.amt.value)||0;
     if(!p.sel.value){p.sel.classList.add("bad");p.sel.focus();banner(pays.length>1?"Please select a method for each payment.":"Please select a mode of payment.","err");return}
-    if(amt<=0&&total>0){p.amt.classList.add("bad");p.amt.focus();banner("Please input the amount for each payment.","err");return}
+    if(amt<=0&&dueNow>0){p.amt.classList.add("bad");p.amt.focus();banner("Please input the amount for each payment.","err");return}
     plist.push({method:p.sel.value,amount:amt});
   }
   var paidSum=0;plist.forEach(function(x){paidSum+=x.amount});
-  if(Math.abs(paidSum-total)>0.009){banner("Payments ("+peso(paidSum)+") must equal the total ("+peso(total)+").","err");return}
+  if(Math.abs(paidSum-dueNow)>0.009){banner("Payments ("+peso(paidSum)+") must equal the amount due today ("+peso(dueNow)+").","err");return}
   var paySummary=plist.length===1?plist[0].method:plist.map(function(x){return x.method+" "+peso(x.amount)}).join(" + ");
-  var rec={branch:$("branch").value,clerk:$("clerk").value.trim(),sold_on:$("date").value,customer:$("cust").value.trim(),unit:$("unit").value.trim(),specs:$("specs").value.trim()||null,notes:$("notes").value.trim()||null,imei_last:$("imei").value.trim(),price:num("price"),payment:paySummary,payments:plist,total:total};
+  var rec={branch:$("branch").value,clerk:$("clerk").value.trim(),sold_on:$("date").value,customer:$("cust").value.trim(),unit:$("unit").value.trim(),specs:$("specs").value.trim()||null,notes:$("notes").value.trim()||null,imei_last:$("imei").value.trim(),price:num("price"),payment:paySummary,payments:plist,total:total,sale_type:saleType,amount_paid:dueNow,down_payment:isRTO()?num("dp"):null,balance:isRTO()?Math.round((num("price")-num("dp"))*100)/100:null};
   ADDONS.forEach(function(a){rec[a[2]]=a.c.checked;rec[a[3]]=lineTotal(a);if(a[4])rec[a[4]]=a.c.checked?qtyOf(a):1});
   busy=true;var b=$("save");b.disabled=true;b.textContent=photos.length?"Uploading photos…":"Saving…";
   for(var pi=0;pi<photos.length;pi++){
@@ -286,7 +321,7 @@ $("save").addEventListener("click",async function(){
   photos.forEach(function(p){URL.revokeObjectURL(p.url)});photos=[];drawThumbs();
   ls("branch",rec.branch);ls("clerk",rec.clerk);
   var h=hist();h.push({d:today(),u:rec.unit,c:rec.customer,t:rec.total});ls("hist",JSON.stringify(h.slice(-200)));
-  ["unit","specs","imei","price","cust","notes"].forEach(function(id){$(id).value=""});
+  ["unit","specs","imei","price","dp","cust","notes"].forEach(function(id){$(id).value=""});setType("regular");
   $("date").value=today();resetPays();
   ADDONS.forEach(function(a){a.c.checked=false;a.p.value="";if(a.q)a.q.value="1";if(a.hint)a.hint.hidden=true;a.c.closest(".add").classList.remove("on")});
   calc();drawHist();banner("Sales recorded!","ok");
