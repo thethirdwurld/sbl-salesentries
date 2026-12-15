@@ -88,7 +88,7 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
   <div class="card">
     <p class="sec">Inclusions <span class="hint">(Paki-pindot kung meron)</span></p>
     <div id="addons"></div>
-    <div class="sum"><span>Total: <b id="total">₱0</b></span><span id="dueSpan" hidden>Due today: <b id="due">₱0</b></span><span id="balSpan" hidden>Balance (installment): <b id="bal">₱0</b></span></div>
+    <div class="sum"><span>Total: <b id="total">₱0</b></span><span id="dueSpan" hidden>Due: <b id="due">₱0</b></span><span id="balSpan" hidden>Balance (installment): <b id="bal">₱0</b></span></div>
   </div>
 
   <div class="card">
@@ -97,7 +97,7 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
     <div class="f"><label for="date">Date</label><input id="date" type="date"></div>
     <div class="f"><label id="payLbl">Mode of Payment</label>
       <div id="pays"></div>
-      <button type="button" class="link" id="addPay">+ Split payment (add another method)</button>
+      <button type="button" class="link" id="addPay">+ Split Payment (Add Method)</button>
       <div class="sum" id="paySum"></div>
     </div>
     <div class="f"><label for="notes">Notes <span class="hint">(optional)</span></label><textarea id="notes" maxlength="500" rows="3" placeholder="Anything else to add?"></textarea></div>
@@ -124,7 +124,7 @@ var SUPABASE_ANON_KEY = "sb_publishable_IkdHjG4Ktopw3d1CD7G8IA_5oCLeEpy";
 // ===========================================================
 var BRANCHES=["Bamban", "Cubao", "Dau", "Gadget Master", "Monumento", "NS"];for(var i=1;i<=8;i++)BRANCHES.push;   // palitan ng totoong pangalan
 var PAYS=["Bank Transfer", "BillEase", "Cash", "Credit Card", "GCash", "GGives", "Skyro"];
-var ADDONS=[["complete","Complete Package","has_complete_package","complete_package_price"],["gift","Gift Box","has_gift_box","gift_box_price"],["case","Silicone Case","has_case","case_price","case_qty"],["temp","Tempered Glass","has_tempered","tempered_price"],["box","Box","has_box","box_price"],["fulltemp","Full Tempered","has_full_tempered","full_tempered_price"],["regtemp","Regular Tempered","has_regular_tempered","regular_tempered_price"],["earphones","Apple Earphones","has_apple_earphones","apple_earphones_price"],["adapter","Adapter","has_adapter","adapter_price"],["cord","Cord","has_cord","cord_price"]];
+var ADDONS=[["complete","Complete Package","has_complete_package","complete_package_price"],["gift","Gift Box","has_gift_box","gift_box_price"],["case","Silicone Case","has_case","case_price","case_qty"],["box","Box","has_box","box_price"],["fulltemp","Full Tempered","has_full_tempered","full_tempered_price"],["regtemp","Regular Tempered","has_regular_tempered","regular_tempered_price"],["earphones","Apple Earphones","has_apple_earphones","apple_earphones_price"],["adapter","Adapter","has_adapter","adapter_price"],["cord","Cord","has_cord","cord_price"]];
 var $=function(id){return document.getElementById(id)};
 var peso=function(n){return "₱"+Number(n||0).toLocaleString("en-PH",{maximumFractionDigits:2})};
 var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
