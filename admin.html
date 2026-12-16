@@ -158,7 +158,7 @@ function render(){
     }
     c.appendChild(mk("div","meta","Recorded "+new Date(r.created_at).toLocaleString()));
     var acts=mk("div","acts");
-    var tg=mk("button","go"+(r.status==="pending"?"":" undo"),r.status==="pending"?"Record":"Back to pending");
+    var tg=mk("button","go"+(r.status==="pending"?"":" undo"),r.status==="pending"?"Record":"Return to Pending");
     tg.addEventListener("click",async function(){
       tg.disabled=true;var d=r.status==="pending";
       var u=await sb.from("sales").update({status:d?"done":"pending",done_at:d?new Date().toISOString():null,done_by:d?me.id:null}).eq("id",r.id);
